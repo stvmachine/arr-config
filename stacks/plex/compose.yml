@@ -12,6 +12,8 @@ services:
       - VERSION=docker
       - PLEX_CLAIM=${PLEX_CLAIM}
     volumes:
+      # IMPORTANT: Use a direct/cache-only path (not union filesystem) to prevent DB corruption
+      # For unRAID: use /mnt/cache/appdata/plex instead of /mnt/user/appdata/plex
       - /config/plex-config:/config
       - /data/media:/media
     restart: unless-stopped
@@ -61,5 +63,21 @@ services:
       ofelia.job-exec.plextraktsync.schedule: "@every 6h"
       ofelia.job-exec.plextraktsync.container: "plextraktsync"
       ofelia.job-exec.plextraktsync.command: "plextraktsync sync"
+    restart: unless-stopped
+
+  plex-monitor:
+    # Plex database corruption monitor - automatically repairs DB if corruption detected
+    # Runs the monitor script from the host to check for corruption and auto-repair
+    image: docker:cli-dind
+    container_name: plex-monitor
+    depends_on:
+      - plex
+    command: sh -c "apk add --no-cache bash docker-compose && while true; do if ! docker ps --format '{{.Names}}' | grep -q '^plex$$'; then LOGS=$$(docker logs plex --tail 100 2>&1); if echo \"$$LOGS\" | grep -qiE 'database disk image is malformed|sqlite3_statement_backend::loadOne|database.*corrupt'; then echo '[$(date +\"%Y-%m-%d %H:%M:%S\")] Database corruption detected! Running repair...'; cd /workspace && docker run --rm --entrypoint /bin/bash -v /config/plex-config:/config lscr.io/linuxserver/plex:latest -c 'cd /config && wget -q -O DBRepair.sh https://raw.githubusercontent.com/ChuckPa/DBRepair/master/DBRepair.sh && chmod +x DBRepair.sh && ./DBRepair.sh --sqlite /usr/lib/plexmediaserver --databases \"/config/Library/Application Support/Plex Media Server/Plug-in Support/Databases\" ignore auto' && docker start plex && echo '[$(date +\"%Y-%m-%d %H:%M:%S\")] Repair completed and Plex restarted'; fi; fi; sleep 60; done"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /config/plex-config:/config:ro
+      - ${ROOT_DIR:-.}:/workspace:ro
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
     restart: unless-stopped
 
