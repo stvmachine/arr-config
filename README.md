@@ -18,9 +18,6 @@ This repository
   unfriendly towards your fellow users, but it can also get you banned from certain indexers.
 - [qBittorrent](https://www.qbittorrent.org/) can download torrents and provides a bunch more
   features for management.
-- [PleX](https://www.plex.tv/) is a mediaserver. Using this, you get access to a Netflix-like
-  interface across many devices like your laptop or computer, your phone, your TV and more. For
-  some features, you need a [PleX pass](https://www.plex.tv/nl/plex-pass/).
 - [Tautulli](https://tautulli.com/) is a monitoring application for PleX  which can keep track of
   what has been watched, who watched it, when and where they watched it, and how it was watched.
 - [Overseerr](https://overseerr.dev/) is a show and movie request management and media discovery
@@ -39,7 +36,6 @@ This repository
    - `docker-compose.yml` - Main file that includes all stack configurations
    - `stacks/vpn-torrent/compose.yml` - VPN and torrent services (gluetun, qbittorrent, qbittorrent-natmap)
    - `stacks/arr/compose.yml` - *arr services (sonarr, radarr, prowlarr, and optional services)
-   - `stacks/plex/compose.yml` - Plex and related services (plex, tautulli, plextraktsync, plextraktsync-scheduler)
    - `stacks/media-tools/compose.yml` - Media management tools (overseerr, bazarr, recyclarr)
    - `stacks/transcoding/compose.yml` - Transcoding services (tdarr, tdarr-node)
 
@@ -109,19 +105,9 @@ This stack includes the following services:
   - Port: 9696
   - Manages indexers (torrent/usenet trackers) and syncs them with Sonarr, Radarr, and other *arr services.
 
-- **plex** (Media Server)
-  - Port: 32400 (web), 32469 (DLNA), 1900 (DLNA UDP), 3005 (GDM), 8324 (roku), 32410-32414 (additional ports)
-  - Media server that organizes and streams your media collection.
-  - See [Plex Setup Guide](docs/plex.md) for detailed setup and troubleshooting instructions.
-
 - **tautulli** (Plex Monitoring)
   - Port: 8181
   - Monitors Plex media server activity, tracks what's being watched, and provides analytics.
-
-- **plextraktsync** (Plex-Trakt Sync)
-  - No exposed ports
-  - Syncs movies, shows, and ratings between Plex and Trakt.tv. Runs scheduled syncs every 6 hours via Ofelia scheduler.
-  - See [Trakt Setup Guide](docs/trakt.md) for detailed setup instructions.
 
 - **overseerr** (Media Requests)
   - Port: 5055
