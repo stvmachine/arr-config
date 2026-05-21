@@ -20,8 +20,8 @@ This repository
   features for management.
 - [Tautulli](https://tautulli.com/) is a monitoring application for PleX  which can keep track of
   what has been watched, who watched it, when and where they watched it, and how it was watched.
-- [Overseerr](https://overseerr.dev/) is a show and movie request management and media discovery
-   tool.
+- [Seerr](https://seerr.dev/) is a show and movie request management and media discovery
+   tool (successor to Overseerr).
 
 ## Setup
 
@@ -36,7 +36,7 @@ This repository
    - `docker-compose.yml` - Main file that includes all stack configurations
    - `stacks/vpn-torrent/compose.yml` - VPN and torrent services (gluetun, qbittorrent, qbittorrent-natmap)
    - `stacks/arr/compose.yml` - *arr services (sonarr, radarr, prowlarr, and optional services)
-   - `stacks/media-tools/compose.yml` - Media management tools (overseerr, bazarr, recyclarr)
+   - `stacks/media-tools/compose.yml` - Media management tools (seerr, bazarr, recyclarr)
    - `stacks/transcoding/compose.yml` - Transcoding services (tdarr, tdarr-node)
 
    If you want to disable a service, comment it out in the appropriate stack file, or comment out the entire stack include in `docker-compose.yml`.
@@ -109,9 +109,10 @@ This stack includes the following services:
   - Port: 8181
   - Monitors Plex media server activity, tracks what's being watched, and provides analytics.
 
-- **overseerr** (Media Requests)
+- **seerr** (Media Requests)
   - Port: 5055
   - Media request management and discovery tool. Allows users to request movies and TV shows.
+  - Migrated from Overseerr to Seerr (unified project supporting Jellyfin, Plex, and Emby).
 
 - **bazarr** (Subtitles)
   - Port: 6767
