@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- **BREAKING**: Migrated from Overseerr to Seerr (unified media request management)
+  - Updated Docker image from `sctx/overseerr:latest` to `ghcr.io/seerr-team/seerr:latest`
+  - Container name changed from `overseerr` to `seerr`
+  - Config directory moved from `/config/overseerr-config` to `/config/seerr-config`
+  - Environment variable renamed from `PUID_OVERSEERR` to `PUID_SEERR`
+  - Added `init: true` to Docker Compose configuration (required by Seerr)
+  - Automatic migration preserves all existing data (users, requests, settings)
+
+### Added
+
+- Architecture Decision Records (ADRs) in `docs/adr/`
+  - ADR-000: Project Architecture - Ezarr Media Stack
+  - ADR-001: Migration from Overseerr to Seerr
+
+### Migration Notes
+
+To migrate from Overseerr to Seerr:
+1. Backup existing config: `cp -a /config/overseerr-config /config/overseerr-config-backup`
+2. Copy config to new location: `cp -a /config/overseerr-config /config/seerr-config`
+3. Run setup script: `sudo ./setup.sh`
+4. Fix permissions: `sudo chown -R 1000:1000 /config/seerr-config`
+5. Start new container: `docker compose up -d seerr`
+
+See [Seerr Migration Guide](https://docs.seerr.dev/migration-guide) for more details.
+
+## [1.0.0] - 2023-XX-XX
+
+### Added
+
+- Initial release of Ezarr media stack
+- Modular Docker Compose architecture with four stacks:
+  - VPN-Torrent stack (gluetun, qbittorrent, qbittorrent-natmap)
+  - Arr stack (sonarr, radarr, prowlarr)
+  - Media Tools stack (overseerr, bazarr, recyclarr)
+  - Transcoding stack (tdarr, tdarr-node)
+- Automated setup script (`setup.sh`) for user/group creation and permissions
+- Environment-based configuration (`.env`)
+- Support for optional services (readarr, audiobookshelf, ersatztv)
+
+[Unreleased]: https://github.com/Luctia/ezarr/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Luctia/ezarr/releases/tag/v1.0.0
