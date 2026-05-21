@@ -34,7 +34,7 @@ This repository
    permissions are set correctly and sets some more environment variables for docker compose.
 5. The Docker Compose configuration is split into modular files organized by stack:
    - `docker-compose.yml` - Main file that includes all stack configurations
-   - `stacks/vpn-torrent/compose.yml` - VPN and torrent services (gluetun, qbittorrent, qbittorrent-natmap)
+   - `stacks/vpn-torrent/compose.yml` - VPN and torrent services (gluetun, qbittorrent)
    - `stacks/arr/compose.yml` - *arr services (sonarr, radarr, prowlarr, and optional services)
    - `stacks/media-tools/compose.yml` - Media management tools (seerr, bazarr, recyclarr)
    - `stacks/transcoding/compose.yml` - Transcoding services (tdarr, tdarr-node)
@@ -83,15 +83,13 @@ This stack includes the following services:
 
 - **gluetun** (VPN)
   - Port: 8080 (for qBittorrent)
-  - VPN service provider wrapper that routes traffic through a VPN. Used by qBittorrent and qbittorrent-natmap.
+  - VPN service provider wrapper that routes traffic through a VPN. Used by qBittorrent.
+  - Handles port forwarding automatically via `VPN_PORT_FORWARDING_UP_COMMAND`.
 
 - **qbittorrent** (Torrent Client)
   - Port: 8080 (via gluetun)
   - BitTorrent client with web UI. Downloads torrents found by the *arr services.
-
-- **qbittorrent-natmap** (NAT Mapping)
-  - No exposed ports (uses gluetun network)
-  - Automatically maps NAT ports for qBittorrent to improve connectivity.
+  - **Note**: Enable "Bypass authentication for clients on localhost" in WebUI settings for port forwarding to work.
 
 - **sonarr** (TV Shows)
   - Port: 8989
