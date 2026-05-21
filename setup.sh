@@ -22,7 +22,7 @@ sudo useradd gluetun -u ${PUID_GLUETUN:-13031} 2>/dev/null || true
 sudo useradd qbittorrent-natmap -u ${PUID_QBITTORRENT_NATMAP:-13033} 2>/dev/null || true
 sudo useradd tautulli -u ${PUID_TAUTULLI:-13007} 2>/dev/null || true
 sudo useradd plextraktsync -u ${PUID_PLEXTRAKTSYNC:-13015} 2>/dev/null || true
-sudo useradd overseerr -u ${PUID_OVERSEERR:-13008} 2>/dev/null || true
+sudo useradd seerr -u ${PUID_SEERR:-13008} 2>/dev/null || true
 sudo useradd bazarr -u ${PUID_BAZARR:-13009} 2>/dev/null || true
 sudo useradd tdarr -u ${PUID_TDARR:-13010} 2>/dev/null || true
 sudo useradd tdarr-node -u ${PUID_TDARR_NODE:-13011} 2>/dev/null || true
@@ -37,14 +37,14 @@ sudo usermod -a -G mediacenter gluetun 2>/dev/null || true
 sudo usermod -a -G mediacenter qbittorrent-natmap 2>/dev/null || true
 sudo usermod -a -G mediacenter tautulli 2>/dev/null || true
 sudo usermod -a -G mediacenter plextraktsync 2>/dev/null || true
-sudo usermod -a -G mediacenter overseerr 2>/dev/null || true
+sudo usermod -a -G mediacenter seerr 2>/dev/null || true
 sudo usermod -a -G mediacenter bazarr 2>/dev/null || true
 sudo usermod -a -G mediacenter tdarr 2>/dev/null || true
 sudo usermod -a -G mediacenter tdarr-node 2>/dev/null || true
 sudo usermod -a -G mediacenter recyclarr 2>/dev/null || true
 
 # Make directories (using absolute paths as in docker-compose.yml)
-sudo mkdir -pv /config/{gluetun-config,qbittorrent-config,qbittorrent-natmap-config,sonarr-config,radarr-config,prowlarr-config,tautulli-config,plextraktsync-config,overseerr-config,bazarr-config,tdarr-server-config,tdarr-client-config,recyclarr-config}
+sudo mkdir -pv /config/{gluetun-config,qbittorrent-config,qbittorrent-natmap-config,sonarr-config,radarr-config,prowlarr-config,tautulli-config,plextraktsync-config,seerr-config,bazarr-config,tdarr-server-config,tdarr-client-config,recyclarr-config}
 sudo mkdir -pv /config/tmp/gluetun
 sudo mkdir -pv /data/{torrents,media}
 sudo mkdir -pv /transcode_cache
@@ -62,7 +62,7 @@ sudo chown -R gluetun:mediacenter /config/gluetun-config
 sudo chown -R qbittorrent-natmap:mediacenter /config/qbittorrent-natmap-config
 sudo chown -R tautulli:mediacenter /config/tautulli-config
 sudo chown -R plextraktsync:mediacenter /config/plextraktsync-config
-sudo chown -R overseerr:mediacenter /config/overseerr-config
+sudo chown -R seerr:mediacenter /config/seerr-config
 sudo chown -R bazarr:mediacenter /config/bazarr-config
 sudo chown -R tdarr:mediacenter /config/tdarr-server-config
 sudo chown -R tdarr-node:mediacenter /config/tdarr-client-config
