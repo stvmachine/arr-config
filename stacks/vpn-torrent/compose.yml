@@ -11,6 +11,7 @@ services:
     volumes:
       - /config/gluetun-config:/gluetun
       - /config/tmp/gluetun:/tmp/gluetun
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       # See https://github.com/qdm12/gluetun/wiki
       ## ProtonVPN Wireguard
@@ -27,6 +28,7 @@ services:
       - TZ=${TIMEZONE}
       - PUID=${PUID_GLUETUN}
       - PGID=${PGID}
+      - HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE={"auth":"apikey","apikey":"${GLUETUN_API_KEY}"}
     ports:
       - 8080:8080/tcp # qBittorrent
     # networks:
@@ -58,28 +60,30 @@ services:
     # - "6881:6881/udp"
     restart: unless-stopped
 
-  qbittorrent-natmap:
-    # https://github.com/soxfor/qbittorrent-natmap
-    image: ghcr.io/soxfor/qbittorrent-natmap:latest
-    container_name: qbittorrent-natmap
+  # VPN Watchdog: keeps port forwarding and qBittorrent in sync
+  gluetun-qbt-watchdog:
+    image: ghcr.io/brunoorsolon/gluetun-qbt-watchdog:latest
+    container_name: gluetun-qbt-watchdog
     restart: unless-stopped
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /config/qbittorrent-natmap-config:/config
-      - /config/qbittorrent-natmap-config/certs:/etc/ssl/certs
-    # command: ["/bin/bash", "-c", "/config/qbittorrent-natmap-script.sh"]
-    network_mode: "service:gluetun"
-    environment:
-      - PUID=${PUID_QBITTORRENT_NATMAP}
-      - PGID=${PGID}
-      - TZ=${TIMEZONE}
-      - QBITTORRENT_SERVER=localhost
-      - QBITTORRENT_PORT=8080
-      - QBITTORRENT_USER=admin
-      - QBITTORRENT_PASS=adminadmin
+    networks:
+      - default
     depends_on:
-      qbittorrent:
-        condition: service_started
-      gluetun:
-        condition: service_healthy
+      - gluetun
+      - qbittorrent
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - GLUETUN_CONTAINER_NAME=gluetun
+      - GLUETUN_API=http://gluetun:8000
+      - GLUETUN_API_KEY=LfDkfmE4weWYg5PbGSfuci
+      - QBT_CONTAINER_NAME=qbittorrent
+      - QBT_API=http://admin:adminadmin@gluetun:8080
+      - QBT_API_KEY=${QBT_API_KEY}
+      - QBT_AUTH_MODE=password
+      - QBT_USER=admin
+      - QBT_PASS=adminadmin
+      - CHECK_INTERVAL=60
+      - HEARTBEAT_CYCLE_FREQUENCY=10
+      - MAX_RESTART_WAIT=120
+
 
