@@ -94,19 +94,49 @@ services:
   #     - "8788:8787"
   #   restart: unless-stopped
 
-  # audiobookshelf:
-  #   container_name: audiobookshelf
-  #   image: ghcr.io/advplyr/audiobookshelf:latest
-  #   restart: unless-stopped
-  #   environment:
-  #     - TZ=${TIMEZONE}
-  #     - PUID=${PUID_AUDIOBOOKSHELF}
-  #     - PGID=${PGID}
-  #   ports:
-  #     - 13378:80
-  #   volumes:
-  #     - /data/audiobooks:/audiobooks
-  #     - /data/podcasts:/podcasts
-  #     - /config/audiobookshelf-config:/config
-  #     - /data/metadata:/metadata
+  tailscale-audiobookshelf:
+    # Tailscale sidecar: audiobookshelf shares this container's network namespace
+    # (same pattern as qbittorrent -> gluetun), so the web UI stays reachable on the
+    # LAN via the port published below, and on your tailnet at the Tailscale IP /
+    # MagicDNS name "audiobookshelf".
+    # Auth: generate a (reusable, pre-authorized) auth key at
+    # https://login.tailscale.com/admin/settings/keys and set TS_AUTHKEY_AUDIOBOOKSHELF
+    # in .env. Leave it unset to authenticate once via the login URL printed in
+    # `docker logs tailscale-audiobookshelf` instead. State is persisted to the
+    # volume below, so you only ever authenticate once.
+    image: tailscale/tailscale:latest
+    container_name: tailscale-audiobookshelf
+    restart: unless-stopped
+    cap_add:
+      - net_admin
+      - sys_module
+    volumes:
+      - /config/tailscale-audiobookshelf-config:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_AUTHKEY=${TS_AUTHKEY_AUDIOBOOKSHELF}
+      - TS_AUTH_ONCE=true
+      - TS_HOSTNAME=audiobookshelf
+      - TZ=${TIMEZONE}
+    ports:
+      # audiobookshelf can no longer publish ports itself (network_mode below),
+      # so LAN access is published here -> http://<server-ip>:13378
+      - 13378:80
 
+  audiobookshelf:
+    container_name: audiobookshelf
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    restart: unless-stopped
+    network_mode: "service:tailscale-audiobookshelf"
+    depends_on:
+      - tailscale-audiobookshelf
+    environment:
+      - TZ=${TIMEZONE}
+      - PUID=${PUID_AUDIOBOOKSHELF}
+      - PGID=${PGID}
+    volumes:
+      - /data/audiobooks:/audiobooks
+      - /data/podcasts:/podcasts
+      - /config/audiobookshelf-config:/config
+      - /data/metadata:/metadata

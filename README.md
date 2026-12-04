@@ -149,6 +149,20 @@ This stack includes the following services:
   - Automatically synchronizes recommended settings from TRaSH guides to Sonarr and Radarr instances.
   - See [Recyclarr Setup Guide](docs/recyclarr.md) for detailed setup instructions.
 
+- **audiobookshelf** (Audiobook Server)
+  - Port: 13378 (published via the tailscale-audiobookshelf sidecar, since it shares that container's network namespace)
+  - Self-hosted audiobook and podcast server.
+  - Also reachable on your tailnet at `http://audiobookshelf` (MagicDNS) or the container's Tailscale IP.
+
+- **tailscale-audiobookshelf** (Tailscale VPN sidecar for audiobookshelf)
+  - Port: 13378 (forwards to audiobookshelf's web UI on the LAN)
+  - Runs Tailscale in-kernel (needs `/dev/net/tun` and `net_admin`, like gluetun).
+  - Authenticate with a reusable, pre-authorized auth key from
+    [Tailscale admin keys](https://login.tailscale.com/admin/settings/keys) set as
+    `TS_AUTHKEY_AUDIOBOOKSHELF` in `.env`, or leave it empty and open the login URL printed in
+    `docker logs tailscale-audiobookshelf`. Login state persists in
+    `/config/tailscale-audiobookshelf-config`, so you only authenticate once.
+
 ### Commented Out Services
 
 The following services are available but are commented out by default in `stacks/arr/compose.yml`:
@@ -156,7 +170,6 @@ The following services are available but are commented out by default in `stacks
 - **readarr-ebooks** (Books - Ebooks instance)
 - **readarr-audiobooks** (Books - Audiobooks instance)
 - **ersatztv** (Live TV/DVR)
-- **audiobookshelf** (Audiobook Server)
 
 To enable any of these services, uncomment their configuration in `stacks/arr/compose.yml`.
 
