@@ -18,10 +18,10 @@ This repository
   unfriendly towards your fellow users, but it can also get you banned from certain indexers.
 - [qBittorrent](https://www.qbittorrent.org/) can download torrents and provides a bunch more
   features for management.
-- [Tautulli](https://tautulli.com/) is a monitoring application for PleX  which can keep track of
-  what has been watched, who watched it, when and where they watched it, and how it was watched.
+- [Tracearr](https://tracearr.com/) monitors Plex activity and provides viewing analytics. See the
+  [official installation guide](https://docs.tracearr.com/getting-started/installation).
 - [Seerr](https://seerr.dev/) is a show and movie request management and media discovery
-   tool (successor to Overseerr).
+  tool (successor to Overseerr).
 
 ## Setup
 
@@ -30,17 +30,32 @@ This repository
 2. Copy `.env.sample` to a real `.env` by running `$ cp .env.sample .env`.
 3. Set the environment variables to your liking. Note that `ROOT_DIR` should be the directory you
    have cloned this in.
-4. Run `setup.sh` as superuser. This will set up your users, a system of directories, ensure
+4. Before the first startup, generate three distinct Tracearr secrets and save each output under
+   its corresponding key in `.env`:
+
+   ```bash
+   openssl rand -hex 32 # TRACEARR_DB_PASSWORD
+   openssl rand -hex 32 # TRACEARR_JWT_SECRET
+   openssl rand -hex 32 # TRACEARR_COOKIE_SECRET
+   ```
+
+   `TRACEARR_PORT` defaults to `3000`. Existing `.env` files must have these keys added; do not
+   overwrite the file. Keep the secrets with your backups. The database password is used at
+   initialization, so changing it in `.env` alone does not change an existing database password.
+
+5. Run `setup.sh` as superuser. This will set up your users, a system of directories, ensure
    permissions are set correctly and sets some more environment variables for docker compose.
-5. The Docker Compose configuration is split into modular files organized by stack:
+6. The Docker Compose configuration is split into modular files organized by stack:
    - `docker-compose.yml` - Main file that includes all stack configurations
    - `stacks/vpn-torrent/compose.yml` - VPN and torrent services (gluetun, qbittorrent)
    - `stacks/arr/compose.yml` - *arr services (sonarr, radarr, prowlarr, and optional services)
    - `stacks/media-tools/compose.yml` - Media management tools (seerr, bazarr, recyclarr)
    - `stacks/transcoding/compose.yml` - Transcoding services (tdarr, tdarr-node)
+   - `stacks/monitoring/compose.yml` - Plex monitoring (tracearr, tracearr-db, tracearr-redis)
 
    If you want to disable a service, comment it out in the appropriate stack file, or comment out the entire stack include in `docker-compose.yml`.
-6. Run `docker compose up`.
+
+7. Run `docker compose up`.
 
 That's it! Your containers are now up and you can continue to set up the settings in them. Please
 take a look at [important notes](#important-notes) before you continue.
@@ -48,6 +63,9 @@ take a look at [important notes](#important-notes) before you continue.
 ## Update Docker Compose Containers
 
 To update your containers to the latest images:
+
+> If you want to import Tautulli history, complete and verify that import before running
+> `docker compose up -d --remove-orphans` below.
 
 1. Pull latest images:
 
@@ -82,12 +100,12 @@ This stack includes the following services:
 ### Active Services
 
 - **gluetun** (VPN)
-  - Port: 8080 (for qBittorrent)
+  - Port: 8080 (for qBittorrent WebUI)
   - VPN service provider wrapper that routes traffic through a VPN. Used by qBittorrent.
   - Handles port forwarding automatically via `VPN_PORT_FORWARDING_UP_COMMAND`.
 
 - **qbittorrent** (Torrent Client)
-  - Port: 8080 (via gluetun)
+  - Port: 8080 (via gluetun; container-internal port is 8080)
   - BitTorrent client with web UI. Downloads torrents found by the *arr services.
   - **Note**: Enable "Bypass authentication for clients on localhost" in WebUI settings for port forwarding to work.
 
@@ -103,9 +121,11 @@ This stack includes the following services:
   - Port: 9696
   - Manages indexers (torrent/usenet trackers) and syncs them with Sonarr, Radarr, and other *arr services.
 
-- **tautulli** (Plex Monitoring)
-  - Port: 8181
-  - Monitors Plex media server activity, tracks what's being watched, and provides analytics.
+- **tracearr** (Plex Monitoring)
+  - Port: 3000 by default (`TRACEARR_PORT`); open `http://<server-ip>:3000`.
+  - Persistent data is stored in Compose-prefixed named volumes (`tracearr_backups`,
+    `tracearr_db`, and `tracearr_redis`). `tracearr-db` and `tracearr-redis` are private services
+    with no host ports.
 
 - **seerr** (Media Requests)
   - Port: 5055
@@ -139,6 +159,21 @@ The following services are available but are commented out by default in `stacks
 - **audiobookshelf** (Audiobook Server)
 
 To enable any of these services, uncomment their configuration in `stacks/arr/compose.yml`.
+
+## Tracearr and Tautulli migration
+
+Tracearr uses the recommended three-container deployment (Tracearr, TimescaleDB, and Redis).
+Allow at least 1 GB of memory; 2 GB is recommended. See the [Tracearr installation
+guide](https://docs.tracearr.com/getting-started/installation) for application configuration.
+
+Tautulli is no longer an active service in this repository. An already deployed orphan Tautulli
+container can optionally be used to import history. First sync or add the Plex server in Tracearr,
+then go to **Settings > Import**, provide the Tautulli URL and API key, and select the target Plex
+server. The [official import guide](https://docs.tracearr.com/getting-started/import) uses Tautulli's
+live API; it does not convert a database automatically. Keep Tautulli reachable until the import is
+verified, then back it up before retiring its container. Only after that may the documented update
+command remove the orphan. This change does not delete `/config/tautulli-config` or its existing OS
+user.
 
 ## Important notes
 

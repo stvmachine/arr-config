@@ -8,6 +8,8 @@ services:
       - PGID=${PGID}
       - UMASK=002
       - TZ=${TIMEZONE}
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
     volumes:
       - /config/sonarr-config:/config
       - /data:/data
@@ -23,6 +25,8 @@ services:
       - PGID=${PGID}
       - UMASK=002
       - TZ=${TIMEZONE}
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
     volumes:
       - /config/radarr-config:/config
       - /data:/data
@@ -38,6 +42,8 @@ services:
       - PGID=${PGID}
       - UMASK=002
       - TZ=${TIMEZONE}
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
     volumes:
       - /config/prowlarr-config:/config
     ports:

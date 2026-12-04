@@ -16,11 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
-      - name: Copy environment file
-        run: cp .env.sample .env
+      - name: Prepare environment file
+        run: |
+          cp .env.sample .env
+          for key in TRACEARR_DB_PASSWORD TRACEARR_JWT_SECRET TRACEARR_COOKIE_SECRET; do
+            printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> .env
+          done
 
       - name: Run setup.sh
         run: ./setup.sh
 
-      - name: Run docker-compose
-        run: docker-compose up -d
+      - name: Run docker compose
+        run: docker compose up -d

@@ -1,0 +1,70 @@
+---
+services:
+  tracearr:
+    image: ghcr.io/connorgallopo/tracearr:latest
+    environment:
+      TZ: ${TIMEZONE}
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://tracearr:${TRACEARR_DB_PASSWORD:?Set TRACEARR_DB_PASSWORD to a generated secret (openssl rand -hex 32)}@tracearr-db:5432/tracearr
+      REDIS_URL: redis://tracearr-redis:6379
+      JWT_SECRET: ${TRACEARR_JWT_SECRET:?Set TRACEARR_JWT_SECRET to a generated secret (openssl rand -hex 32)}
+      COOKIE_SECRET: ${TRACEARR_COOKIE_SECRET:?Set TRACEARR_COOKIE_SECRET to a generated secret (openssl rand -hex 32)}
+    ports:
+      - ${TRACEARR_PORT:-3000}:3000
+    volumes:
+      - tracearr_backups:/data/backup
+    depends_on:
+      tracearr-db:
+        condition: service_healthy
+      tracearr-redis:
+        condition: service_healthy
+    networks:
+      - tracearr-network
+    restart: unless-stopped
+
+  tracearr-db:
+    image: timescale/timescaledb-ha:pg18.4-ts2.29.1
+    environment:
+      POSTGRES_USER: tracearr
+      POSTGRES_DB: tracearr
+      POSTGRES_PASSWORD: ${TRACEARR_DB_PASSWORD:?Set TRACEARR_DB_PASSWORD to a generated secret (openssl rand -hex 32)}
+    command: postgres -c timescaledb.license=timescale -c timescaledb.max_tuples_decompressed_per_dml_transaction=100000 -c max_locks_per_transaction=4096 -c timescaledb.telemetry_level=off -c max_connections=150
+    shm_size: 512mb
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - tracearr_db:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracearr"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tracearr-network
+    restart: unless-stopped
+
+  tracearr-redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - tracearr_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tracearr-network
+    restart: unless-stopped
+
+volumes:
+  tracearr_backups:
+  tracearr_db:
+  tracearr_redis:
+
+networks:
+  tracearr-network:
+    driver: bridge

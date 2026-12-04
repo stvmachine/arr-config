@@ -4,3 +4,4 @@ include:
   - path: stacks/arr/compose.yml
   - path: stacks/media-tools/compose.yml
   - path: stacks/transcoding/compose.yml
+  - path: stacks/monitoring/compose.yml
