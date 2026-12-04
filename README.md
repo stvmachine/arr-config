@@ -108,6 +108,8 @@ This stack includes the following services:
   - Port: 8080 (via gluetun; container-internal port is 8080)
   - BitTorrent client with web UI. Downloads torrents found by the *arr services.
   - **Note**: Enable "Bypass authentication for clients on localhost" in WebUI settings for port forwarding to work.
+  - Completed downloads keep seeding under their original filenames while the library gets renamed
+    hardlinks — see [ADR-003](docs/adr/ADR-003-hardlink-imports-for-seeding.md).
 
 - **sonarr** (TV Shows)
   - Port: 8989
@@ -163,13 +165,23 @@ This stack includes the following services:
     `docker logs tailscale-audiobookshelf`. Login state persists in
     `/config/tailscale-audiobookshelf-config`, so you only authenticate once.
 
+- **ersatztv** (Live TV/DVR)
+  - Port: 8409 (published via the tailscale-ersatztv sidecar, since it shares that container's network namespace)
+  - Streams channels to Plex; see
+    [ADR-002](docs/adr/ADR-002-route-ersatztv-through-tailscale.md) for why Plex should
+    reach it at `http://ersatztv:8409` on the tailnet instead of `localhost:8409`.
+
+- **tailscale-ersatztv** (Tailscale VPN sidecar for ersatztv)
+  - Port: 8409 (forwards to ersatztv's web UI on the LAN)
+  - Same pattern and auth flow as tailscale-audiobookshelf, with
+    `TS_AUTHKEY_ERZATV` in `.env` (note the spelling, matching the existing `.env`).
+
 ### Commented Out Services
 
 The following services are available but are commented out by default in `stacks/arr/compose.yml`:
 
 - **readarr-ebooks** (Books - Ebooks instance)
 - **readarr-audiobooks** (Books - Audiobooks instance)
-- **ersatztv** (Live TV/DVR)
 
 To enable any of these services, uncomment their configuration in `stacks/arr/compose.yml`.
 
@@ -202,5 +214,15 @@ user.
   to `/data/torrents/movies`. You should do this. Also set the `Default Save Path` to
   `/data/torrents`. Set "Run external program on torrent completion" to true and enter this in the
   field: `chmod -R 775 "%F/"`.
+- Seeding and the library don't fight each other, thanks to hardlinks (see
+  [ADR-003](docs/adr/ADR-003-hardlink-imports-for-seeding.md)). When Sonarr/Radarr import a
+  finished torrent, they don't copy or move it: they create a second name for the same data,
+  renamed into `/data/media/tv/<Show>/Season XX/`. The torrent keeps seeding its original
+  filename in `/data/torrents/...`, disk usage stays at one copy, and the whole flow is automatic
+  (the show just has to exist in Sonarr/Radarr). When you're done seeding, removing a torrent
+  **and its data** from qBittorrent is always safe — the media library copy is untouched and keeps
+  playing. Two rules: never split torrents and media into separate bind mounts (that silently
+  turns imports into space-doubling copies), and don't edit files in place (any change affects
+  both names).
 - You'll have to add indexers in Prowlarr by hand. Use Prowlarrs settings to connect it to the
   other *arr apps.

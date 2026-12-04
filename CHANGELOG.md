@@ -19,9 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tailscale connectivity for ErsatzTV
+  (reasoning in `docs/adr/ADR-002-route-ersatztv-through-tailscale.md`)
+  - Enabled `ersatztv` behind a `tailscale-ersatztv` sidecar (audiobookshelf
+    pattern): LAN `http://<server-ip>:8409`, tailnet `http://ersatztv:8409`.
+    Point Plex at the tailnet name instead of `localhost:8409`.
+  - New env key `TS_AUTHKEY_ERZATV` (spelling matches the existing `.env`).
 - Architecture Decision Records (ADRs) in `docs/adr/`
   - ADR-000: Project Architecture - Ezarr Media Stack
   - ADR-001: Migration from Overseerr to Seerr
+  - ADR-002: Route ErsatzTV through Tailscale (includes the removed
+    `tailscale-plex` proxy attempt and why it was rolled back)
+  - ADR-003: Hardlink imports so torrent seeding survives library renames
 
 ### Migration Notes
 

@@ -50,19 +50,53 @@ services:
       - "9696:9696"
     restart: unless-stopped
 
-  # ersatztv:
-  #   container_name: ersatztv
-  #   image: jasongdove/ersatztv:latest-arm64
-  #   restart: unless-stopped
-  #   environment:
-  #     - TZ=${TIMEZONE}
-  #     - PUID=${PUID_ERSATZTV}
-  #     - PGID=${PGID}
-  #   ports:
-  #     - "8409:8409/tcp"
-  #   volumes:
-  #     - /config/ersatztv-config:/root/.local/share/ersatztv
-  #     - /data:/data:ro
+  tailscale-ersatztv:
+    # Tailscale sidecar: ersatztv shares this container's network namespace
+    # (same pattern as audiobookshelf -> tailscale-audiobookshelf), so the web UI
+    # stays reachable on the LAN via the port published below, and on your
+    # tailnet at the Tailscale IP / MagicDNS name "ersatztv".
+    # Auth: generate a (reusable, pre-authorized) auth key at
+    # https://login.tailscale.com/admin/settings/keys and set TS_AUTHKEY_ERZATV
+    # in .env. Leave it unset to authenticate once via the login URL printed in
+    # `docker logs tailscale-ersatztv` instead. State is persisted to the
+    # volume below, so you only ever authenticate once.
+    # Reasoning: see docs/adr/ADR-002-route-ersatztv-through-tailscale.md
+    image: tailscale/tailscale:latest
+    container_name: tailscale-ersatztv
+    restart: unless-stopped
+    cap_add:
+      - net_admin
+      - sys_module
+    volumes:
+      - /config/tailscale-ersatztv-config:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_AUTHKEY=${TS_AUTHKEY_ERZATV}
+      - TS_AUTH_ONCE=true
+      - TS_HOSTNAME=ersatztv
+      - TZ=${TIMEZONE}
+    ports:
+      # ersatztv can no longer publish ports itself (network_mode below),
+      # so LAN access is published here -> http://<server-ip>:8409
+      - 8409:8409
+
+  ersatztv:
+    container_name: ersatztv
+    # Unified multi-arch image (the -arm64/-vaapi/-nvidia tag suffixes are
+    # deprecated upstream; the default image includes them all).
+    image: jasongdove/ersatztv:latest
+    restart: unless-stopped
+    network_mode: "service:tailscale-ersatztv"
+    depends_on:
+      - tailscale-ersatztv
+    environment:
+      - TZ=${TIMEZONE}
+      - PUID=${PUID_ERSATZTV}
+      - PGID=${PGID}
+    volumes:
+      - /config/ersatztv-config:/root/.local/share/ersatztv
+      - /data:/data:ro
 
   # readarr-ebooks:
   #   image: lscr.io/linuxserver/readarr:develop
