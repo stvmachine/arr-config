@@ -72,6 +72,11 @@ services:
       - qbittorrent
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      # Persistent recovery state (port-sync counters, VPN restart budget,
+      # cooldowns) so it survives container recreation. If it ever becomes
+      # corrupt (e.g. after a disk-full event), reset by deleting the file:
+      #   docker run --rm -v /config/gluetun-qbt-watchdog-state:/state busybox rm /state/recovery.state
+      - /config/gluetun-qbt-watchdog-state:/state
     environment:
       - GLUETUN_CONTAINER_NAME=gluetun
       - GLUETUN_API=http://gluetun:8000

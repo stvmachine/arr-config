@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   transcode scratch moved to a tmpfs at `/transcode`. Hardware transcoding is unavailable
   in this deployment (Docker on macOS) — see
   `docs/adr/ADR-004-upgrade-ersatztv-image.md`.
+- Persisted `gluetun-qbt-watchdog` recovery state to
+  `/config/gluetun-qbt-watchdog-state` (mounted at `/state`) so recovery
+  counters and the VPN restart budget survive container recreation. Without
+  it, a corrupt ephemeral state file put the watchdog in a silent FATAL
+  crash-loop; reset a corrupt state by deleting `recovery.state` in that
+  directory.
 
 ### Added
 

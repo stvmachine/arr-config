@@ -40,7 +40,7 @@ sudo usermod -a -G mediacenter tdarr-node 2>/dev/null || true
 sudo usermod -a -G mediacenter recyclarr 2>/dev/null || true
 
 # Make directories (using absolute paths as in docker-compose.yml)
-sudo mkdir -pv /config/{gluetun-config,qbittorrent-config,sonarr-config,radarr-config,prowlarr-config,plextraktsync-config,seerr-config,bazarr-config,tdarr-server-config,tdarr-client-config,recyclarr-config}
+sudo mkdir -pv /config/{gluetun-config,qbittorrent-config,sonarr-config,radarr-config,prowlarr-config,plextraktsync-config,seerr-config,bazarr-config,tdarr-server-config,tdarr-client-config,recyclarr-config,gluetun-qbt-watchdog-state}
 sudo mkdir -pv /config/tmp/gluetun
 sudo mkdir -pv /data/{torrents,media}
 sudo mkdir -pv /transcode_cache
