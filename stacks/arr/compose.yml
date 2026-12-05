@@ -83,9 +83,12 @@ services:
 
   ersatztv:
     container_name: ersatztv
-    # Unified multi-arch image (the -arm64/-vaapi/-nvidia tag suffixes are
-    # deprecated upstream; the default image includes them all).
-    image: jasongdove/ersatztv:latest
+    # Maintained image namespace: the old jasongdove/* tags are frozen at v26.3.0
+    # (2026-02-24). The current line gains the 26.11.3 tune-in fix (first 6
+    # seconds sent immediately so Plex fills its buffer sooner), the 26.13.0
+    # lower initial segment count, and the 26.14.0 Plex/VLC MPEG-TS audio-drift
+    # fix. Reasoning: docs/adr/ADR-004-upgrade-ersatztv-image.md
+    image: ersatztv/legacy:latest
     restart: unless-stopped
     network_mode: "service:tailscale-ersatztv"
     depends_on:
@@ -94,7 +97,12 @@ services:
       - TZ=${TIMEZONE}
       - PUID=${PUID_ERSATZTV}
       - PGID=${PGID}
+    tmpfs:
+      # RAM scratch for transcode files (official compose sample does this).
+      - /transcode
     volumes:
+      # The maintained image still detects the legacy config path (changelog
+      # 0.8.7); migrating the mount to /config is optional.
       - /config/ersatztv-config:/root/.local/share/ersatztv
       - /data:/data:ro
 

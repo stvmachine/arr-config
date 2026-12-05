@@ -170,6 +170,11 @@ This stack includes the following services:
   - Streams channels to Plex; see
     [ADR-002](docs/adr/ADR-002-route-ersatztv-through-tailscale.md) for why Plex should
     reach it at `http://ersatztv:8409` on the tailnet instead of `localhost:8409`.
+  - Image: `ersatztv/legacy` — the maintained namespace (the old `jasongdove/*` tags are
+    frozen at v26.3.0). See [ADR-004](docs/adr/ADR-004-upgrade-ersatztv-image.md) and the
+    [performance research](docs/research/ersatztv-performance.md).
+  - Transcoding is software-only on this host (ErsatzTV in Docker on macOS has no
+    hardware acceleration path); transcode scratch lives in a tmpfs at `/transcode`.
 
 - **tailscale-ersatztv** (Tailscale VPN sidecar for ersatztv)
   - Port: 8409 (forwards to ersatztv's web UI on the LAN)

@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Environment variable renamed from `PUID_OVERSEERR` to `PUID_SEERR`
   - Added `init: true` to Docker Compose configuration (required by Seerr)
   - Automatic migration preserves all existing data (users, requests, settings)
+- Upgraded ErsatzTV to the maintained `ersatztv/legacy:latest` image (the old
+  `jasongdove/*` tags are frozen at v26.3.0), gaining the 26.11.3 faster-tune-in fix
+  (first 6 seconds sent immediately) and the 26.14.0 Plex/VLC MPEG-TS audio-drift fix;
+  transcode scratch moved to a tmpfs at `/transcode`. Hardware transcoding is unavailable
+  in this deployment (Docker on macOS) — see
+  `docs/adr/ADR-004-upgrade-ersatztv-image.md`.
 
 ### Added
 
@@ -31,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - ADR-002: Route ErsatzTV through Tailscale (includes the removed
     `tailscale-plex` proxy attempt and why it was rolled back)
   - ADR-003: Hardlink imports so torrent seeding survives library renames
+  - ADR-004: Upgrade the ErsatzTV image and accept software transcoding
+  - Performance research for ErsatzTV in `docs/research/ersatztv-performance.md`
 
 ### Migration Notes
 
