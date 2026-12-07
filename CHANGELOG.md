@@ -22,6 +22,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   transcode scratch moved to a tmpfs at `/transcode`. Hardware transcoding is unavailable
   in this deployment (Docker on macOS) — see
   `docs/adr/ADR-004-upgrade-ersatztv-image.md`.
+- Updated ErsatzTV to v26.15.0 via the floating `ersatztv/legacy:latest` (pulled
+  2026-12-06; the bundled next engine goes 0.2.8 → 0.2.10). v26.15.0 fixes XMLTV
+  refresh failing when programme metadata contains invalid characters — the likely
+  cause of Plex showing "Unknown airing" until its guide was force-refreshed.
+  Pre-upgrade DB backup: `ersatztv.sqlite3.backup-pre26.15.0-20261206-192700` in
+  the config folder; verified after update: channels intact (8/8, same ids/names),
+  XMLTV serving, Plex guide re-synced through Dec 8.
+- Kids channel (ErsatzTV 10) reworked in one migration (applied 2026-12-07):
+  ADR-005's weekday/weekend split — weekdays 05:00–08:30 and 16:00–21:00 with
+  off-air school hours, weekends all-day reruns of weekday-aired content with
+  animated movies interleaved, 7-day build/guide horizon, nightly reset
+  removed — plus ADR-006's mix regulation: Bluey capped to two 30-minute
+  blocks a day at predictable times (~8 episodes/day, ~17% of guide entries,
+  down from ~33/day), removed from the variety pool; Tayo the Little Bus and
+  Octonauts added to the pool; a daily 07:00 "showcase" block guarantees
+  Gabby's Dollhouse, Octonauts and The Tiny Chef Show air (weekdays fixed,
+  weekends right after the 05:00 Bluey anchor). The migration also fixed a
+  latent bug in the original playout-state reset: orphaned rows in
+  `ScheduleItemsEnumeratorState` / `CollectionEnumeratorState` fail the first
+  rebuild with a UNIQUE constraint error; the reset now clears all
+  anchor-child state tables. Backups:
+  `ersatztv.sqlite3.backup-before-kids-v2-mix-*` in the config folder;
+  verified after apply: build success, full-week plan, dose audit (Bluey
+  ~1.1 h/day airtime, all four requested shows airing, weekend chain ends
+  ≤ 20:40 with lullabies at 21:00). Design in ADR-005/ADR-006, procedure in
+  `docs/kids-channel-schedule.md`.
 - Persisted `gluetun-qbt-watchdog` recovery state to
   `/config/gluetun-qbt-watchdog-state` (mounted at `/state`) so recovery
   counters and the VPN restart budget survive container recreation. Without
@@ -44,6 +70,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `tailscale-plex` proxy attempt and why it was rolled back)
   - ADR-003: Hardlink imports so torrent seeding survives library renames
   - ADR-004: Upgrade the ErsatzTV image and accept software transcoding
+  - ADR-005: Kids channel weekday/weekend schedules with rerun-filtered
+    weekends (implementation specifics in `docs/kids-channel-schedule.md`)
+  - ADR-006: Kids channel content-mix regulation — Bluey capped to two
+    daily blocks, Tayo + Octonauts added, daily showcase for Gabby /
+    Octonauts / Tiny Chef (alternatives considered: Fill With Group Mode,
+    Marathon order, pool trim, weighted fork — all rejected with evidence)
   - Performance research for ErsatzTV in `docs/research/ersatztv-performance.md`
 
 ### Migration Notes

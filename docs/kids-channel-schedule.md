@@ -1,242 +1,355 @@
 # Kids Channel Schedule — Implementation Specifics & Runbook
 
-Companion to [ADR-005](adr/ADR-005-kids-channel-weekday-weekend-schedule.md).
+Companion to [ADR-005](adr/ADR-005-kids-channel-weekday-weekend-schedule.md)
+(weekday/weekend architecture) and
+[ADR-006](adr/ADR-006-kids-channel-mix-regulation.md) (content-mix regulation).
 Everything here refers to ErsatzTV legacy **v26.15.0** (`ersatztv/legacy` image,
 arr stack). The channel schedule is *runtime state in ErsatzTV's SQLite
 database*, not anything in this repo's compose files — hence this runbook.
 
+> **v2 note (2026-12-07):** the original migration SQL in this document (v1,
+> ADR-005 only) was designed but **never applied**. It has been superseded by
+> the v2 migration below, which applies ADR-005's weekday/weekend split
+> *together with* ADR-006's mix regulation (Bluey capped to two daily blocks,
+> Tayo + Octonauts added to the pool, a daily showcase for Gabby / Octonauts /
+> Tiny Chef). v2 was applied to the live database on 2026-12-07; the backup
+> taken before it is
+> `ersatztv.sqlite3.backup-before-kids-v2-mix-<timestamp>` in the config
+> folder.
+
 ## Target schedule
 
-| | Weekdays (Mon–Fri) | Weekends (Sat–Sun) |
+### Weekdays (Mon–Fri) — schedule 10 "Kids"
+
+| Start | Block | Duration | Source | Ends |
+|---|---|---|---|---|
+| 05:00 | Bluey (premieres, records history) | 0:30 | Bluey rerun coll 2 | 05:30 |
+| 05:30 | Variety (premieres) | 1:30 | Kids rerun coll 1 | 07:00 |
+| 07:00 | **Showcase**: Gabby / Octonauts / Tiny Chef (premieres) | 0:30 | Showcase rerun coll 3 | 07:30 |
+| 07:30 | Variety (premieres) | 1:00 | Kids rerun coll 1 | 08:30 |
+| 08:30 | **off-air (school hours)** | — | — | 16:00 |
+| 16:00 | Variety (premieres) | 1:00 | Kids rerun coll 1 | 17:00 |
+| 17:00 | Bluey (premieres) | 0:30 | Bluey rerun coll 2 | 17:30 |
+| 17:30 | Variety (premieres) | 3:30 | Kids rerun coll 1 | 21:00 |
+| 21:00 | Bedtime Lullabies (One item, unchanged) | ~1h | search | ~22:02 |
+| ~22:02 | off-air until 05:00 | — | — | — |
+
+- All weekday items are **fixed-start Duration blocks** (`TailMode=Offline`,
+  "Kids Fillers" fallback padding); exact boundaries, no movies, no
+  truncation.
+- Bluey dose: 2 × ~4 eps = **~8 eps/day at predictable times** (~6% of
+  airtime, ~17% of guide entries — down from ~33 eps/day / ~33% of entries).
+  The 144-episode pool cycles every ~18 days.
+
+### Weekends (Sat–Sun) — schedule 11 "Kids Weekend" (via alternate)
+
+| Nominal start | Block | Duration | Source |
+|---|---|---|---|
+| 05:00 (fixed) | Bluey (**weekday-aired only**) | 0:30 | Bluey rerun coll 2 |
+| ~05:30 | Showcase (weekday-aired only) | 0:30 | Showcase rerun coll 3 |
+| ~06:00 | Variety (weekday-aired only) | 1:00 | Kids rerun coll 1 |
+| ~07:00 | Animated movie | 1:50 | smart coll 3 "Animation" |
+| ~08:50 | Variety | 2:00 | Kids rerun coll 1 |
+| ~10:50 | Animated movie | 1:50 | smart coll 3 |
+| ~12:40 | Variety | 1:30 | Kids rerun coll 1 |
+| ~14:10 | Bluey (weekday-aired only) | 0:30 | Bluey rerun coll 2 |
+| ~14:40 | Animated movie | 1:50 | smart coll 3 |
+| ~16:30 | Variety | 2:00 | Kids rerun coll 1 |
+| ~18:30 | Animated movie | 2:10 | smart coll 3 |
+| ~20:40 | Rerun flood until lullabies | — | Kids rerun coll 1 |
+| 21:00 (fixed) | Bedtime Lullabies (One item) | ~1h | search |
+
+- Everything after the 05:00 anchor is **dynamic-start** (begins when the
+  previous block ends). Fixed items mid-chain are unsafe (they get skipped
+  when the chain arrives late) — this is why the weekend showcase floats at
+  ~05:30 instead of a fixed 07:00.
+- The bounded chain still totals **15:40** exactly, like ADR-005's original
+  design (05:00 + 15:40 → 20:40 worst case; the flood tail absorbs the rest
+  until the fixed 21:00 lullabies). The Bluey and showcase blocks are
+  **partitions** of former episode time, never additions: the opening 2:00
+  episode block became 0:30 + 0:30 + 1:00, and pair 3's 2:00 episode slot
+  became 1:30 + 0:30.
+- Weekend Bluey dose: 2 × ~4 eps/day, matching weekdays. Weekend supply
+  check: weekdays record ~40 Bluey eps/week, weekends consume ~16.
+
+## Content pools
+
+| Collection | Id | Contents |
 |---|---|---|
-| 05:00 | kids episodes (premieres) | rerun episodes |
-| 08:30 | **off-air** | episode/movie blocks continue |
-| 16:00 | kids episodes (premieres) | *(continues)* |
-| 21:00 | Bedtime Lullabies (One item, unchanged) | Bedtime Lullabies (same) |
-| ~22:02 | off-air until 05:00 | off-air until 05:00 |
+| "Kids" (variety) | smart 11 | 13 shows / 325 eps: Pocoyo 53, Blaze 53, Minuscule 50, Lucas 32, Robocar Poli 27, Paw Patrol 26, **Tayo the Little Bus 26** (added in v2), Curious George 15, Unicorn Academy 11, **Octonauts 10** (added in v2), Cars Toons 10, Tiny Chef 8, Gabby's Dollhouse 4 — **Bluey removed in v2** |
+| "Bluey" | smart 10 | Bluey 144 eps (S1 52 / S2 51 / S3 41, ~7:18 min avg) |
+| "Kids Showcase" | smart 13 (new in v2) | Gabby's Dollhouse 4 + Octonauts 10 + The Tiny Chef Show 8 = 22 eps |
+| "Animation" | smart 3 | animated movies, 87–121 min |
+| "Kids Fillers" | smart 12 → filler preset 1 | 5 other-videos, ~1–6 min each (fallback padding) |
 
-- Weekday boundaries are exact: blocks are *Duration* items, which only
-  schedule episodes that fit inside the window and then stop.
-- **Weekdays are episodes-only, no movies**: every weekday item draws from
-  the "Kids" smart collection (`type:show AND (title:pocoyo OR …)`) — the
-  only other weekday sources are the "Kids Fillers" fallback
-  (`type:other_video`, the same short padding videos that already air today)
-  and the lullabies video. The "Animation" movie collection is referenced
-  solely by weekend items 18/20/22/24.
-- **Playout planned a full week ahead, never reset daily**: the build
-  horizon (`playout.days_to_build`, default 2) and the XMLTV guide horizon
-  (`xmltv.days_to_build`, default 2) are both raised to **7**, so one rolling
-  Continue build plans Mon→Sun atomically; the nightly reset is removed
-  (`DailyRebuildTime = NULL`) so the planned week is never torn down
-  mid-week.
-- Day-by-day the week rolls forward: startup and on-the-hour Continue builds
-  only top up the tail of the horizon.
-- Weekend episode content is **only episodes that already aired on weekdays**
-  (rerun-filtered); animated movies from the "Animation" smart collection are
-  interleaved: 2:00 episodes → movie → 2:00 episodes → movie … four pairs, then
-  a rerun flood until the lullabies.
-- "Animation" = smart collection 3: `type:movie AND genre:animation`
-  (87–121 min per the current library; the last movie slot is 2:10 so the
-  121-min film still fits; anything >130 min would never air).
+Rerun collections: **1 "Kids Rerun"** (smart 11), **2 "Bluey Rerun"**
+(smart 10), **3 "Kids Showcase Rerun"** (smart 13) — all `Shuffle` orders.
+Weekday items are `RerunFirstRun` (premiere + record); weekend items are
+`RerunRerun` (skip anything not aired on a weekday that week; empty history
+degrades to the full collection, never dead air).
 
-## Current state (before migration)
-
-Database: `/config/ersatztv-config/ersatztv.sqlite3` (host path; container path
-`/root/.local/share/ersatztv`). Host TZ is AEDT; `ProgramScheduleItem.StartTime`
-values are local wall-clock times.
-
-| Object | Value |
-|---|---|
-| Channel / playout | 10 / 10, classic schedule kind (1), seed 474872523 |
-| Playout `DailyRebuildTime` | `23:00:00` (nightly full **Reset** — wipes rerun history!) |
-| Build / guide horizon | `playout.days_to_build` and `xmltv.days_to_build` unset → both default to **2 days** |
-| Program schedule 10 "Kids" | item 13: Flood @05:00, smart collection 11 "Kids", `PlaybackOrder=4` (ShuffleInOrder), fallback filler 1, preferred audio `spa`; item 14: One @21:00, search `type:other_video AND title:"bedtime lullabies"` |
-| Smart collections | 11 "Kids" (12 shows), 12 "Kids Fillers", 3 "Animation" (movies) |
-| Filler preset 1 | "Kids Fillers" → smart collection 12 |
-| Alternates / rerun collections / multi collections | none |
-
-Result today: episodes 05:00–21:00, filler padding to 21:00, lullabies
-21:00–~22:02, dead air overnight. Same every day.
+Playout 10 build policy (ADR-005): `DailyRebuildTime = NULL` (no nightly
+reset — it would wipe rerun history), build + guide horizon 7 days
+(`playout.days_to_build` / `xmltv.days_to_build` = 7, global for all
+channels).
 
 ## Why these mechanisms (source-verified)
 
-- **Per-day schedule switching**: `PlayoutBuilder.BuildPlayoutItems` builds one
-  local day per pass; `AlternateScheduleSelector.GetScheduleForDate` picks an
-  alternate by `DaysOfWeek` (ordered by `Index`) or falls back to the playout's
-  primary schedule. Here the alternate matches only Saturday and Sunday, so
-  the primary "Kids" schedule covers every unmatched day — **Monday, Tuesday,
-  Wednesday, Thursday, Friday**, exactly.
-- **Rerun filtering**: schedule items with `CollectionType=7` (`RerunFirstRun`)
-  play not-yet-aired items and record each airing in `RerunHistory`
-  (per playout + rerun collection). `CollectionType=8` (`RerunRerun`) skips
-  anything not in history; empty history → no skipping (plays everything).
-  Once every item has aired, first-run items also degrade to plain rotation,
-  so weekdays never go dark. Both orders come from the rerun collection row,
-  and only Chronological/SeasonEpisode/Shuffle are honored there — we use
-  `Shuffle` (3).
-- **Exact blocks / off-air gaps**: `PlayoutModeSchedulerDuration` only
-  schedules items that fit before `itemStart + PlayoutDuration`.
-  `TailMode=Offline` then jumps `CurrentTime` to the block's end without
-  content; the next fixed item (16:00 / the lullabies / next day 05:00) turns
-  the remainder into a `PlayoutGap` — dead air, shown as off-air in Plex.
-  `TailMode=None` on the weekend interleave blocks means "continue with the
-  next block immediately", so the weekend flows without gaps.
-- **Movie overrun safety**: every weekend block ends at or before its
-  `DurationFinish`; four pairs (2:00 + 1:50, last movie 2:10) end by 20:40 at
-  the latest, so no movie can cross the 21:00 lullabies. A Flood tail (which
-  always stops before the next fixed item) absorbs the rest of the evening.
-- **Why not an "empty" stop item / Duration 0**: any collection with zero valid
-  items fails the whole build (`CheckForEmptyCollections`); a zero-duration
-  item makes the builder jump `CurrentTime` to the build horizon. Rejected in
-  the ADR.
-- **Rebuild cadence**: `SchedulerService` queues `Continue` builds at startup
-  and hourly; playouts with a `DailyRebuildTime` additionally get a nightly
-  `Reset` (items, anchors *and rerun history* wiped). We keep this
-  playout out of the nightly reset and raise the horizon to a full week; the
-  rolling Continue builds then plan Mon→Sun without ever tearing down
-  mid-week.
-- **Why the week horizon makes reruns work**: the builder records first-run
-  history *while it schedules* (`RerunMediaCollectionEnumerator.MoveNext` →
-  `AddToHistory`; `RerunHelper` is a scoped, per-build service). With a 7-day
-  build, Saturday's `RerunRerun` blocks are filtered against the episodes the
-  *same build pass* just scheduled for Mon–Fri — the weekend replays its own
-  week, not whatever happened to linger in a stale history table.
+- **Per-day schedule switching**: `PlayoutBuilder.BuildPlayoutItems` builds
+  one local day per pass; `AlternateScheduleSelector.GetScheduleForDate`
+  picks an alternate by `DaysOfWeek` or falls back to the primary schedule.
+  The alternate matches Sat/Sun only, so weekdays are Mon–Fri exactly.
+- **Rerun filtering**: `CollectionType=7` items (`RerunFirstRun`) play
+  not-yet-aired items and record each airing in `RerunHistory` per playout +
+  rerun collection; `CollectionType=8` (`RerunRerun`) skips anything not in
+  history. First-run history is recorded *while scheduling*, so a single
+  7-day build pass makes weekend reruns a repeat of that same week's
+  weekdays by construction. Items sharing a rerun collection share one
+  shuffled enumerator, so the four weekday variety windows draw one
+  non-repeating sequence (likewise the two Bluey blocks).
+- **Rerun enumerator limits**: `RerunMediaCollectionEnumerator.Create`
+  supports only Chronological/SeasonEpisode/Shuffle; any other order
+  (Marathon, ShuffleInOrder, …) silently degrades to Randomized. This is why
+  no balancing order can live inside the rerun machinery (ADR-006).
+- **Exact blocks / off-air gaps**: `PlayoutModeSchedulerDuration` schedules
+  only items that fit before `itemStart + PlayoutDuration` (never truncates);
+  `TailMode=Offline` jumps `CurrentTime` to the block's end. Fixed-start
+  items anchor wall-clock boundaries; dynamic items start when the previous
+  block ends. A Flood tail runs until the next fixed item (the 21:00
+  lullabies).
+- **Empty collections fail builds** (`CheckForEmptyCollections`) — every
+  collection referenced by the primary or alternate schedule must resolve to
+  ≥1 item. All v2 queries were pre-verified against the library counts above.
+- **Sub-minute seams**: 4 Bluey eps ≈ 29:12 of a 30:00 block leaves ~48s;
+  no filler is short enough to pad it, so a brief off-air blip can appear
+  before a fixed successor. Accepted (truncation would be worse); dynamic
+  successors absorb it invisibly.
 
-## Migration SQL
+## Migration SQL (v2 — the one actually applied)
 
-Save as `kids-schedule.sql` and apply with the container stopped (full
-procedure below). Ids are chosen above the current `sqlite_sequence` values
-(ProgramSchedule → 10, ProgramScheduleItem → 14), so future UI-created rows
-won't collide.
+Save as `kids-v2-mix.sql` and apply with the container stopped (procedure
+below). Ids are chosen above the current `sqlite_sequence` values
+(ProgramSchedule → 10, ProgramScheduleItem → 14, SmartCollection → 12,
+RerunCollection → 0); ids 15–33 are new in v2. One-shot: re-running against
+an already-migrated database fails on UNIQUE constraints and changes nothing.
 
 ```sql
 BEGIN;
 
--- 1. Rerun collection over the existing "Kids" smart collection (11)
+-- 1. Smart collections: Bluey OUT of the variety pool; Tayo + Octonauts IN;
+--    new "Kids Showcase" for the explicitly requested short-run shows.
+UPDATE SmartCollection
+SET Query = 'type:show AND (title:pocoyo OR title:tayo OR title:dollhouse OR title:"unicorn academy" OR title:blaze OR title:curious OR title:poli OR title:paw OR title:"tiny chef" OR title:minuscule OR title:lucas OR title:"cars toons" OR title:octonauts)'
+WHERE Id = 11;
+
+INSERT INTO SmartCollection (Id, Name, Query)
+VALUES (13, 'Kids Showcase',
+        'type:show AND (title:dollhouse OR title:"tiny chef" OR title:octonauts)');
+
+-- 2. Rerun collections (CollectionType 5 = SmartCollection; order 3 = Shuffle)
 INSERT INTO RerunCollection
   (Id, Name, CollectionType, SmartCollectionId, FirstRunPlaybackOrder, RerunPlaybackOrder)
 VALUES
-  (1, 'Kids Rerun', 5, 11, 3, 3);   -- 5 = SmartCollection; 3 = Shuffle
+  (1, 'Kids Rerun',          5, 11, 3, 3),
+  (2, 'Bluey Rerun',          5, 10, 3, 3),
+  (3, 'Kids Showcase Rerun',  5, 13, 3, 3);
 
--- 2. Weekday schedule 10 "Kids": morning block 05:00-08:30
---    (convert item 13 from Flood@05:00 to Duration)
+-- 3. Weekday schedule 10 "Kids"
+-- 3a. Item 13 (was the all-day Flood over collection 11) -> Bluey AM block
 DELETE FROM ProgramScheduleFloodItem WHERE Id = 13;
 UPDATE ProgramScheduleItem SET
   "Index" = 0,
   CollectionType = 7,               -- RerunFirstRun (premieres + records history)
-  RerunCollectionId = 1,
+  RerunCollectionId = 2,            -- Bluey Rerun
   SmartCollectionId = NULL,
   StartTime = '05:00:00',
   PlaybackOrder = 3,                -- informational only for rerun items
-  FallbackFillerId = 1,             -- Kids Fillers pads up to 08:30
+  FallbackFillerId = 1,
   PreferredAudioLanguageCode = 'spa'
 WHERE Id = 13;
 INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (13, '03:30:00', 1, 20);     -- TailMode 1 = Offline -> off-air at 08:30
+VALUES (13, '00:30:00', 1, 20);     -- TailMode 1 = Offline
 
--- 3. Weekday afternoon block 16:00-21:00 (new item)
+-- 3b. Variety AM 05:30-07:00
 INSERT INTO ProgramScheduleItem
   (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
    PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
    MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
 VALUES
-  (15, 10, 1, 7, 1, '16:00:00', 3, 0, 0, 0, 0, 0, 1, 'spa');
+  (15, 10, 1, 7, 1, '05:30:00', 3, 0, 0, 0, 0, 0, 1, 'spa');
 INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (15, '05:00:00', 1, 20);
+VALUES (15, '01:30:00', 1, 20);
 
--- 4. Bedtime lullabies One item (14) stays as-is; renumber to last
-UPDATE ProgramScheduleItem SET "Index" = 2 WHERE Id = 14;
+-- 3c. Showcase 07:00-07:30 (Gabby / Octonauts / Tiny Chef)
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES
+  (16, 10, 2, 7, 3, '07:00:00', 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (16, '00:30:00', 1, 20);
 
--- 5. Weekend schedule
+-- 3d. Variety AM2 07:30-08:30
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES
+  (17, 10, 3, 7, 1, '07:30:00', 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (17, '01:00:00', 1, 20);
+
+-- 3e. Variety PM 16:00-17:00
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES
+  (18, 10, 4, 7, 1, '16:00:00', 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (18, '01:00:00', 1, 20);
+
+-- 3f. Bluey PM 17:00-17:30
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES
+  (19, 10, 5, 7, 2, '17:00:00', 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (19, '00:30:00', 1, 20);
+
+-- 3g. Variety PM2 17:30-21:00
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES
+  (20, 10, 6, 7, 1, '17:30:00', 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (20, '03:30:00', 1, 20);
+
+-- 3h. Bedtime lullabies (item 14) stays as-is; renumber to last
+UPDATE ProgramScheduleItem SET "Index" = 7 WHERE Id = 14;
+
+-- 4. Weekend schedule 11 "Kids Weekend"
 INSERT INTO ProgramSchedule
   (Id, Name, FixedStartTimeBehavior, KeepMultiPartEpisodesTogether,
    RandomStartPoint, ShuffleScheduleItems, TreatCollectionsAsShows)
 VALUES (11, 'Kids Weekend', 0, 0, 0, 0, 0);
 
--- 5a. 05:00 rerun block (fixed start)
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
-   MarathonShuffleItems, PreferredAudioLanguageCode)
-VALUES (17, 11, 0, 8, 1, '05:00:00', 3, 0, 0, 0, 0, 0, 'spa');  -- 8 = RerunRerun
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (17, '02:00:00', 0, 20);     -- TailMode 0 = None -> flow into next block
-
--- 5b. movie / episode pairs (dynamic start = right after previous block)
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
-VALUES (18, 11, 1, 5, 3, NULL, 3, 0, 0, 0, 0, 0);                -- Animation movies
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (18, '01:50:00', 0, 5);
-
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
-   MarathonShuffleItems, PreferredAudioLanguageCode)
-VALUES (19, 11, 2, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 'spa');
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (19, '02:00:00', 0, 20);
-
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
-VALUES (20, 11, 3, 5, 3, NULL, 3, 0, 0, 0, 0, 0);
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (20, '01:50:00', 0, 5);
-
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
-   MarathonShuffleItems, PreferredAudioLanguageCode)
-VALUES (21, 11, 4, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 'spa');
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (21, '02:00:00', 0, 20);
-
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
-VALUES (22, 11, 5, 5, 3, NULL, 3, 0, 0, 0, 0, 0);
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (22, '01:50:00', 0, 5);
-
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
-   MarathonShuffleItems, PreferredAudioLanguageCode)
-VALUES (23, 11, 6, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 'spa');
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (23, '02:00:00', 0, 20);
-
--- last movie slot is 2:10 so 121-min films (e.g. Belle) still fit;
--- worst-case finish 20:40, safely before the 21:00 lullabies
-INSERT INTO ProgramScheduleItem
-  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
-   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
-VALUES (24, 11, 7, 5, 3, NULL, 3, 0, 0, 0, 0, 0);
-INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
-VALUES (24, '02:10:00', 0, 5);
-
--- 5c. flood tail: reruns + Kids Fillers fallback until the 21:00 lullabies
+-- 4a. 05:00 Bluey anchor (the only fixed item)
 INSERT INTO ProgramScheduleItem
   (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
    PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
    MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
-VALUES (25, 11, 8, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
-INSERT INTO ProgramScheduleFloodItem (Id) VALUES (25);
+VALUES
+  (21, 11, 0, 8, 2, '05:00:00', 3, 0, 0, 0, 0, 0, 1, 'spa');  -- 8 = RerunRerun
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (21, '00:30:00', 0, 20);     -- TailMode 0 = None -> flow into next block
 
--- 5d. weekend lullabies (same search string as item 14 => same collection key)
+-- 4b. Showcase ~05:30 (dynamic), 4c. Variety ~06:00 (dynamic)
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES
+  (22, 11, 1, 8, 3, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (22, '00:30:00', 0, 20);
+
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES
+  (23, 11, 2, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (23, '01:00:00', 0, 20);
+
+-- 4d-f. Movie / episode pairs (movies from smart collection 3 "Animation";
+--        pair 3's episode slot is partitioned into variety + Bluey #2)
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
+VALUES (24, 11, 3, 5, 3, NULL, 3, 0, 0, 0, 0, 0);
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (24, '01:50:00', 0, 5);
+
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES (25, 11, 4, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (25, '02:00:00', 0, 20);
+
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
+VALUES (26, 11, 5, 5, 3, NULL, 3, 0, 0, 0, 0, 0);
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (26, '01:50:00', 0, 5);
+
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES (27, 11, 6, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (27, '01:30:00', 0, 20);
+
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES (28, 11, 7, 8, 2, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (28, '00:30:00', 0, 20);
+
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
+VALUES (29, 11, 8, 5, 3, NULL, 3, 0, 0, 0, 0, 0);
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (29, '01:50:00', 0, 5);
+
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES (30, 11, 9, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (30, '02:00:00', 0, 20);
+
+-- last movie slot is 2:10 so 121-min films still fit;
+-- bounded chain totals 15:40 -> worst-case finish 20:40
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, SmartCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups, MarathonShuffleItems)
+VALUES (31, 11, 10, 5, 3, NULL, 3, 0, 0, 0, 0, 0);
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (31, '02:10:00', 0, 5);
+
+-- 4g. flood tail: variety reruns until the 21:00 lullabies
+INSERT INTO ProgramScheduleItem
+  (Id, ProgramScheduleId, "Index", CollectionType, RerunCollectionId, StartTime,
+   PlaybackOrder, GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
+   MarathonShuffleItems, FallbackFillerId, PreferredAudioLanguageCode)
+VALUES (32, 11, 11, 8, 1, NULL, 3, 0, 0, 0, 0, 0, 1, 'spa');
+INSERT INTO ProgramScheduleFloodItem (Id) VALUES (32);
+
+-- 4h. weekend lullabies (same search string as item 14 => same collection key)
 INSERT INTO ProgramScheduleItem
   (Id, ProgramScheduleId, "Index", CollectionType, StartTime, PlaybackOrder,
    GuideMode, FillWithGroupMode, MarathonGroupBy, MarathonShuffleGroups,
    MarathonShuffleItems, SearchQuery, SearchTitle)
-VALUES (26, 11, 9, 9, '21:00:00', 1, 0, 0, 0, 0, 0,
+VALUES (33, 11, 12, 9, '21:00:00', 1, 0, 0, 0, 0, 0,
         'type:other_video AND title:"bedtime lullabies"', 'Bedtime');
-INSERT INTO ProgramScheduleOneItem (Id) VALUES (26);
+INSERT INTO ProgramScheduleOneItem (Id) VALUES (33);
 
--- 6. Attach the weekend schedule to playout 10 for Sat/Sun.
---    DaysOfWeek is JSON enum names; DaysOfMonth / MonthsOfYear are CSV ints
---    (EF value converters in ProgramScheduleAlternateConfiguration.cs).
+-- 5. Attach the weekend schedule to playout 10 for Sat/Sun.
 INSERT INTO ProgramScheduleAlternate
   (Id, PlayoutId, ProgramScheduleId, "Index", DaysOfWeek, DaysOfMonth, MonthsOfYear,
    LimitToDateRange, StartDay, StartMonth, EndDay, EndMonth)
@@ -246,24 +359,30 @@ VALUES
    '1,2,3,4,5,6,7,8,9,10,11,12',
    0, 0, 0, 0, 0);
 
--- 7. Opt out of the nightly Reset build (it wipes rerun history).
---    Hourly/startup Continue builds keep the playout topped up.
+-- 6. Opt out of the nightly Reset build (it wipes rerun history).
 UPDATE Playout SET DailyRebuildTime = NULL WHERE Id = 10;
 
--- 8. Plan the playout a full week ahead (defaults are 2 when unset).
---    playout.days_to_build: how far ahead items are scheduled (all playouts,
---    global setting); xmltv.days_to_build: how many days the guide serves.
---    INSERT OR REPLACE is safe: ConfigElement has a unique index on Key.
+-- 7. Plan the playout a full week ahead (defaults are 2 when unset).
 INSERT OR REPLACE INTO ConfigElement (Key, Value) VALUES ('playout.days_to_build',  '7');
 INSERT OR REPLACE INTO ConfigElement (Key, Value) VALUES ('xmltv.days_to_build', '7');
 
--- 9. Reset playout 10's build state (same rows the UI "reset" clears),
---    so the next build starts fresh under the new structure.
+-- 8. Reset playout 10's build state so the next build starts fresh.
+--    NOTE: the anchor-child state tables MUST be cleared too — deleting
+--    PlayoutAnchor/PlayoutProgramScheduleAnchor alone leaves orphans in
+--    ScheduleItemsEnumeratorState (UNIQUE on PlayoutAnchorPlayoutId) and
+--    CollectionEnumeratorState (PK = anchor id, collides when ids are
+--    reused), which fails the next build with "UNIQUE constraint failed:
+--    ScheduleItemsEnumeratorState.PlayoutAnchorPlayoutId". This bit at
+--    first apply (2026-12-07); the original v1 delete list was incomplete.
 DELETE FROM PlayoutItem  WHERE PlayoutId = 10;
 DELETE FROM PlayoutGap   WHERE PlayoutId = 10;
 DELETE FROM PlayoutAnchor WHERE PlayoutId = 10;
 DELETE FROM PlayoutProgramScheduleAnchor WHERE PlayoutId = 10;
 DELETE FROM RerunHistory WHERE PlayoutId = 10;
+DELETE FROM ScheduleItemsEnumeratorState WHERE PlayoutAnchorPlayoutId = 10;
+DELETE FROM PlayoutScheduleItemFillGroupIndex WHERE PlayoutId = 10;
+DELETE FROM CollectionEnumeratorState WHERE PlayoutProgramScheduleAnchorId NOT IN
+  (SELECT Id FROM PlayoutProgramScheduleAnchor);
 
 COMMIT;
 ```
@@ -274,71 +393,97 @@ COMMIT;
 # 1. stop the app (edits must not race EF)
 docker stop ersatztv
 
-# 2. cold backup (same naming pattern as the existing snapshots)
-sudo cp /config/ersatztv-config/ersatztv.sqlite3 \
-        /config/ersatztv-config/ersatztv.sqlite3.backup-before-kids-schedule-$(date +%Y%m%d-%H%M%S)
-# if /config is not writable from your shell, use:
-#   docker run --rm -v /config/ersatztv-config:/c alpine sh -c \
-#     'cp /c/ersatztv.sqlite3 "/c/ersatztv.sqlite3.backup-before-kids-schedule-$(date +%Y%m%d-%H%M%S)"'
+# 2. checkpoint any WAL, then cold backup
+sqlite3 /config/ersatztv-config/ersatztv.sqlite3 'PRAGMA wal_checkpoint(TRUNCATE);'
+cp /config/ersatztv-config/ersatztv.sqlite3 \
+   /config/ersatztv-config/ersatztv.sqlite3.backup-before-kids-v2-mix-$(date +%Y%m%d-%H%M%S)
 
-# 3. apply (the script is one-shot: re-running against an already-migrated
-#    database fails with UNIQUE constraint errors; state stays correct)
-sqlite3 /config/ersatztv-config/ersatztv.sqlite3 < kids-schedule.sql
+# 3. apply (one-shot; re-running fails on UNIQUE constraints, changes nothing)
+sqlite3 /config/ersatztv-config/ersatztv.sqlite3 < kids-v2-mix.sql
 
 # 4. restart; the startup build pass rebuilds the playout and day files
 docker start ersatztv
 ```
 
-Note: if this is applied mid-weekday, the channel is immediately off-air until
-16:00 that day (the morning block already passed). First weekend airing starts
-on the upcoming Saturday; weekend reruns only "know" episodes that aired on
-weekdays *after* this change.
+Notes:
+- Apply on a **weekday** if possible: the first weekend's reruns are filtered
+  against the weekday history recorded in the same build pass. Applied on a
+  Monday evening, the channel is off-air from apply-time until 21:00 (the
+  lullabies is the next fixed item), then follows the new pattern from
+  Tuesday 05:00.
+- `playout.days_to_build` / `xmltv.days_to_build` are **global**: all eight
+  channels plan a week ahead after this; expect a heavier first build.
 
 ## Verify
 
 ```bash
-# build ran clean — expect "Building playout …" per day and the
-# "Playout has been updated for channel 10" line; NO "Unable to rebuild playout",
-# NO "Failed to schedule beyond", NO "has no valid items"
+# BEFORE starting the container: no orphaned enumerator state can remain
+# (see the note in migration step 8 — this exact orphan fails builds)
+sqlite3 /config/ersatztv-config/ersatztv.sqlite3 "
+SELECT COUNT(*) FROM ScheduleItemsEnumeratorState WHERE PlayoutAnchorPlayoutId = 10;
+SELECT COUNT(*) FROM CollectionEnumeratorState
+ WHERE PlayoutProgramScheduleAnchorId NOT IN (SELECT Id FROM PlayoutProgramScheduleAnchor);"
+# both must return 0
+
+# build ran clean — expect "Playout has been updated for channel 10";
+# NO "Unable to rebuild playout", NO "Failed to schedule beyond",
+# NO "has no valid items"
 docker logs ersatztv --since 15m 2>&1 | grep -iE "channel 10|playout" | tail -20
 
-# structure sanity
+# authoritative build status for playout 10 (1 = success)
+sqlite3 /config/ersatztv-config/ersatztv.sqlite3 \
+  "SELECT LastBuild, Success, Message FROM PlayoutBuildStatus WHERE PlayoutId = 10;"
+
+# structure sanity (schedules 10 and 11)
 sqlite3 /config/ersatztv-config/ersatztv.sqlite3 \
   "SELECT Id, ProgramScheduleId, \"Index\", CollectionType, RerunCollectionId, SmartCollectionId, StartTime
      FROM ProgramScheduleItem WHERE ProgramScheduleId IN (10, 11) ORDER BY ProgramScheduleId, \"Index\";"
 sqlite3 /config/ersatztv-config/ersatztv.sqlite3 \
   "SELECT PlayoutId, ProgramScheduleId, DaysOfWeek FROM ProgramScheduleAlternate;"
 
-# rerun history accumulates as weekdays air (count should grow over the week)
-sqlite3 /config/ersatztv-config/ersatztv.sqlite3 \
-  "SELECT COUNT(*) FROM RerunHistory WHERE PlayoutId = 10;"
+# collections resolve non-empty (hard fail otherwise at build time)
+sqlite3 /config/ersatztv-config/ersatztv.sqlite3 "SELECT Id, Name, Query FROM SmartCollection WHERE Id IN (10, 11, 13);"
 
-# week horizon: items for playout 10 should span ~7 days ahead
+# rerun history accumulates as weekdays air
+sqlite3 /config/ersatztv-config/ersatztv.sqlite3 \
+  "SELECT RerunCollectionId, COUNT(*) FROM RerunHistory WHERE PlayoutId = 10 GROUP BY RerunCollectionId;"
+
+# week horizon
 sqlite3 /config/ersatztv-config/ersatztv.sqlite3 \
   "SELECT MIN(datetime(Start)), MAX(datetime(Finish)) FROM PlayoutItem WHERE PlayoutId = 10;"
+
+# dose audit: Bluey share of scheduled airtime over the built week
+sqlite3 /config/ersatztv-config/ersatztv.sqlite3 "
+SELECT COALESCE(sm.Title,'(non-episode)') AS show, COUNT(*) AS items,
+       ROUND(SUM(strftime('%s', pi.Finish) - strftime('%s', pi.Start))/3600.0, 1) AS hours
+FROM PlayoutItem pi
+LEFT JOIN Episode e ON e.Id = pi.MediaItemId
+LEFT JOIN Season se ON se.Id = e.SeasonId
+LEFT JOIN ShowMetadata sm ON sm.ShowId = se.ShowId
+WHERE pi.PlayoutId = 10 GROUP BY sm.Id ORDER BY hours DESC;"
+
+# nothing crosses the 21:00 lullabies
 sqlite3 /config/ersatztv-config/ersatztv.sqlite3 \
-  "SELECT Key, Value FROM ConfigElement WHERE Key LIKE '%days_to_build';"
+  "SELECT COUNT(*) FROM PlayoutItem WHERE PlayoutId = 10 AND strftime('%H:%M', Finish) BETWEEN '21:01' AND '21:59';"
 ```
 
-Day files (`/config/ersatztv-config/next/playouts/10/<build>/<start>_<end>.json`,
-one file per playout day; the boundary follows the schedule's first fixed
-start time, which stays 05:00 after this change since both schedules begin
-at 05:00):
+Day files (`/config/ersatztv-config/next/playouts/10/<build>/<start>_<end>.json`):
 
-- **Weekday file**: episodes from 05:00, nothing after ~08:30 except a gap
-  entry (`"title": "?"` style item) until 16:00, episodes 16:00→21:00,
-  `Bedtime Lullabies` at 21:00→~22:02, gap overnight.
-- **Weekend file** (exists once the build horizon reaches a Saturday): rerun
-  episodes from 05:00, one movie after each 2:00 episode block, rerun flood
-  before 21:00, lullabies at 21:00.
-- Plex: the EPG shows the off-air windows (force a guide refresh if stale).
+- **Weekday file**: Bluey 05:00–~05:29, variety to 07:00, a Gabby/Octonauts/
+  Tiny Chef episode 07:00–~07:30, variety to 08:30, a gap 08:30–16:00,
+  variety 16:00–17:00, Bluey 17:00–~17:29, variety to 21:00, lullabies
+  21:00–~22:02, gap overnight.
+- **Weekend file** (exists once the build horizon reaches Saturday): Bluey
+  05:00, showcase ~05:30, variety, movie, variety, movie, variety, Bluey
+  ~14:10, movie, variety, movie (ends ≤ 20:40), rerun flood, lullabies 21:00.
+- Plex: force a guide refresh if stale; the off-air windows appear in the EPG.
 
 ## Rollback
 
 ```bash
 docker stop ersatztv
-sudo cp /config/ersatztv-config/ersatztv.sqlite3.backup-before-kids-schedule-<TS> \
-        /config/ersatztv-config/ersatztv.sqlite3
+cp /config/ersatztv-config/ersatztv.sqlite3.backup-before-kids-v2-mix-<TS> \
+   /config/ersatztv-config/ersatztv.sqlite3
 rm -f /config/ersatztv-config/ersatztv.sqlite3-wal /config/ersatztv-config/ersatztv.sqlite3-shm
 docker start ersatztv
 ```
@@ -347,27 +492,37 @@ docker start ersatztv
 
 | Want | Change |
 |---|---|
-| Different block hours | `StartTime` + `ProgramScheduleDurationItem.PlayoutDuration` on items 13/15 (weekday) or 17 (weekend start) |
-| More/fewer movies per weekend day | add/remove a (episode, movie) item pair on schedule 11 and renumber `"Index"` |
-| Allow longer movies | bump the movie slots' `PlayoutDuration` (keep the four pairs' total ≤ 15:40 so nothing crosses 21:00) |
-| Weekend premieres again | switch weekend items 17/19/21/23/25 from `CollectionType=8` to `7`, or drop the rerun filter entirely with `CollectionType=5, SmartCollectionId=11` |
-| Nightly reset back | `UPDATE Playout SET DailyRebuildTime='23:00:00' WHERE Id=10;` — but every reset wipes rerun history, so Sunday reruns degrade to the full collection |
-| Shorter/longer planning window | `ConfigElement` rows `playout.days_to_build` / `xmltv.days_to_build` (global, all channels; keep both equal so the guide covers what's scheduled) |
+| Less Bluey (first knob) | delete item 19 (17:00 block) and renumber `"Index"` on schedule 10; dose drops to ~4 eps/day (~9% of entries) |
+| Different Bluey times | `StartTime` on items 13 / 19 (weekday) — keep each block inside its content window |
+| More/less weekend Bluey | item 28 duration (partitioned from pair 3 — keep the pair's episode time at 2:00 total, or shrink another pair to compensate) |
+| Bigger showcase | items 16 / 22 `PlayoutDuration` (e.g. `01:00:00` = 2 episodes/day) |
+| Showcase membership | smart collection 13 query (title-based, so new seasons flow in automatically) |
+| Next dominant show (likely Blaze, ~27% of variety airtime) | same block pattern: a smart collection for the show + a rerun collection + two bounded blocks — **review trigger: any show >20% of guide entries or parental report** |
+| More/fewer movies per weekend day | add/remove a (episode, movie) item pair on schedule 11 and renumber `"Index"` (keep bounded total ≤ 15:40) |
+| Nightly reset back | `UPDATE Playout SET DailyRebuildTime='23:00:00' WHERE Id=10;` — but every reset wipes rerun history, so weekend reruns degrade to the full collection |
+| Shorter/longer planning window | `ConfigElement` rows `playout.days_to_build` / `xmltv.days_to_build` (global, all channels; keep both equal) |
 
 **Do not** use the ErsatzTV UI "Reset" button on this playout — it queues a
-Reset build which clears `RerunHistory` (a plain rebuild is fine). If history
-ever needs a clean slate: `DELETE FROM RerunHistory WHERE PlayoutId=10;` with
-the container stopped.
+Reset build which clears `RerunHistory` for **all three rerun collections**
+(a plain rebuild is fine). If history ever needs a clean slate:
+`DELETE FROM RerunHistory WHERE PlayoutId=10;` with the container stopped.
 
-## CHANGELOG entry (add when the migration is applied)
+## CHANGELOG entry (applied 2026-12-07)
 
 ```markdown
-- Kids channel (ErsatzTV 10) now runs separate weekday and weekend schedules:
-  weekdays 05:00–08:30 and 16:00–21:00 (off-air in between, no movies),
-  weekends all-day reruns of weekday content with animated movies
-  interleaved, lullabies kept at 21:00. The playout is planned a full week
-  ahead (`playout.days_to_build`/`xmltv.days_to_build` = 7) and the nightly
-  reset is disabled for this channel so the planned week — and its rerun
-  history — is never torn down mid-week. Design in ADR-005, procedure in
-  docs/kids-channel-schedule.md.
+- Kids channel (ErsatzTV 10) reworked in one migration: ADR-005's
+  weekday/weekend split (weekdays 05:00–08:30 and 16:00–21:00 with off-air
+  school hours; weekends all-day reruns of weekday content with animated
+  movies interleaved; 7-day build/guide horizon; nightly reset removed)
+  plus ADR-006's mix regulation: Bluey capped to two 30-minute blocks a day
+  at predictable times (~8 episodes/day, down from ~33), removed from the
+  variety pool; Tayo the Little Bus and Octonauts added to the pool; a
+  daily 07:00 "showcase" block guarantees Gabby's Dollhouse, Octonauts and
+  The Tiny Chef Show air (weekdays fixed, weekends after the 05:00 Bluey
+  anchor). Fixes a latent bug in the original migration's playout-state
+  reset: orphaned rows in ScheduleItemsEnumeratorState /
+  CollectionEnumeratorState fail the first rebuild with a UNIQUE
+  constraint error; the reset now clears all anchor-child state tables.
+  Backups: `ersatztv.sqlite3.backup-before-kids-v2-mix-*`. Design in
+  ADR-005/ADR-006, procedure in docs/kids-channel-schedule.md.
 ```
