@@ -177,3 +177,32 @@ Applied together with ADR-005 in one migration (v2 SQL in
   (order support + silent Randomized fallback), `PlayoutBuilder` (group-fill
   fake collections, force-reset on rerun items), `FillWithGroupMode` /
   `TailMode` / `CollectionType` / `PlaybackOrder` enums
+
+## Addendum (2026-12-07, applied same day as v3)
+
+Content acquired from ABC iview (`scripts/iview/`) extended both decisions:
+
+1. **Variety pool grows to 19 shows**: Supertato (102), Rafi The Wishing
+   Wizard (50), City Island (40), Flower and Flour (39), The Adventures of
+   Paddington (31 — iview's "series 0" pool split by house-code batch into
+   production Seasons 2/3/4, verified against Paramount+/TVmaze; numbering
+   frozen in `scripts/iview/paddington_map.json`), Knee High Spies (20)
+   joined smart collection 11. The three linked one-off specials
+   (SuperKitties, Iron Man, Santiago Christmas episodes) were downloaded to
+   the library but deliberately **not** added to the year-round pool —
+   seasonal content.
+2. **The 21:00 bedtime slot became a mix** (explicit user preference):
+   a 65-minute Duration window over a new "Kids Bedtime Mix" collection —
+   the Kids Bedtime library *excluding* the pinned long video — airing
+   BeddyByes, the Indigenous lullaby clips (Gurtha Nharana, Piki, Ninganah,
+   Marringa, Tjitji) and the Bing / Guess How Much I Love You bedtime
+   episodes. The long "Bedtime Lullabies ABC Kids" video remains in the
+   library for on-demand viewing but no longer owns the slot. The slot is
+   rerun-typed (collection 4), preserving the weekend-replay invariant for
+   bedtime content as well.
+3. **Local-library scan trigger discovered and documented**: ErsatzTV scans
+   when `LastScan + scanner.library_refresh_interval` elapses, and a
+   container start queues a scan pass — so backdating `LibraryPath.LastScan`
+   with the container stopped forces an immediate scan on restart. This is
+   the documented way to ingest newly downloaded media without waiting out
+   the 6-hour cycle or clicking the UI.

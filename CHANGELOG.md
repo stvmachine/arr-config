@@ -48,6 +48,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ~1.1 h/day airtime, all four requested shows airing, weekend chain ends
   ≤ 20:40 with lullabies at 21:00). Design in ADR-005/ADR-006, procedure in
   `docs/kids-channel-schedule.md`.
+- Added an ABC iview downloader (`scripts/iview/`) and used it to acquire
+  free-to-air ABC Kids content directly from iview (the yt-dlp series
+  extractor is broken against the new iview site; the scripts enumerate
+  episodes from the site's embedded data and download per-video, 720p HLS
+  with embedded subtitles). In the library now: Supertato (102 eps, S1+S2),
+  Rafi The Wishing Wizard (50), City Island (40, S1+S2), Flower and Flour
+  (39), The Adventures of Paddington (31, split into 3 seasons),
+  Knee High Spies (20), the SuperKitties / Iron Man / Santiago Christmas
+  specials (library-only, seasonal), and the bedtime set: BeddyByes (52),
+  five Indigenous lullaby clips (Gurtha Nharana, Piki, Ninganah, Marringa,
+  Tjitji), Bing "Blankie" and Guess How Much I Love You "Bedtime Story".
+- Kids channel v3 (same day): the six new shows joined the variety pool,
+  and the 21:00 bedtime slot became a mixed 65-minute window over the new
+  bedtime content (the pinned long lullaby video is excluded from the slot
+  but stays in the library) — rerun-typed so weekends still replay weekday
+  content. Scan-trigger and procedure in `docs/kids-channel-schedule.md`.
 - Persisted `gluetun-qbt-watchdog` recovery state to
   `/config/gluetun-qbt-watchdog-state` (mounted at `/state`) so recovery
   counters and the VPN restart budget survive container recreation. Without

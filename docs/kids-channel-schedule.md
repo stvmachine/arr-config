@@ -31,15 +31,22 @@ database*, not anything in this repo's compose files — hence this runbook.
 | 16:00 | Variety (premieres) | 1:00 | Kids rerun coll 1 | 17:00 |
 | 17:00 | Bluey (premieres) | 0:30 | Bluey rerun coll 2 | 17:30 |
 | 17:30 | Variety (premieres) | 3:30 | Kids rerun coll 1 | 21:00 |
-| 21:00 | Bedtime Lullabies (One item, unchanged) | ~1h | search | ~22:02 |
-| ~22:02 | off-air until 05:00 | — | — | — |
+| 21:00 | **Bedtime mix** (BeddyByes + lullaby clips + bedtime episodes, premiers) | 1:05 | Bedtime rerun coll 4 | 22:05 |
+| 22:05 | off-air until 05:00 | — | — | — |
 
 - All weekday items are **fixed-start Duration blocks** (`TailMode=Offline`,
-  "Kids Fillers" fallback padding); exact boundaries, no movies, no
-  truncation.
+  "Kids Fillers" fallback padding — except the bedtime block, which has no
+  filler: wind-down content ends and the channel goes off-air); exact
+  boundaries, no movies, no truncation.
 - Bluey dose: 2 × ~4 eps = **~8 eps/day at predictable times** (~6% of
   airtime, ~17% of guide entries — down from ~33 eps/day / ~33% of entries).
   The 144-episode pool cycles every ~18 days.
+- The bedtime slot is a **mix**, not the single long lullaby video: the
+  collection is the Kids Bedtime library *excluding* "Bedtime Lullabies ABC
+  Kids" (which stays in the library for on-demand viewing), so the 21:00
+  window chains BeddyByes episodes, the short Indigenous lullabies (Gurtha
+  Nharana, Piki, Ninganah, Marringa, Tjitji), and the Bing / Guess How Much
+  I Love You bedtime episodes until the window fills.
 
 ### Weekends (Sat–Sun) — schedule 11 "Kids Weekend" (via alternate)
 
@@ -57,7 +64,8 @@ database*, not anything in this repo's compose files — hence this runbook.
 | ~16:30 | Variety | 2:00 | Kids rerun coll 1 |
 | ~18:30 | Animated movie | 2:10 | smart coll 3 |
 | ~20:40 | Rerun flood until lullabies | — | Kids rerun coll 1 |
-| 21:00 (fixed) | Bedtime Lullabies (One item) | ~1h | search |
+| 21:00 (fixed) | **Bedtime mix** (weekday-aired only) | 1:05 | Bedtime rerun coll 4 |
+| ~22:05 | off-air until 05:00 | — | — |
 
 - Everything after the 05:00 anchor is **dynamic-start** (begins when the
   previous block ends). Fixed items mid-chain are unsafe (they get skipped
@@ -76,14 +84,16 @@ database*, not anything in this repo's compose files — hence this runbook.
 
 | Collection | Id | Contents |
 |---|---|---|
-| "Kids" (variety) | smart 11 | 13 shows / 325 eps: Pocoyo 53, Blaze 53, Minuscule 50, Lucas 32, Robocar Poli 27, Paw Patrol 26, **Tayo the Little Bus 26** (added in v2), Curious George 15, Unicorn Academy 11, **Octonauts 10** (added in v2), Cars Toons 10, Tiny Chef 8, Gabby's Dollhouse 4 — **Bluey removed in v2** |
+| "Kids" (variety) | smart 11 | 19 shows / ~740 eps (v3): Pocoyo 53, Blaze 53, Minuscule 50, Lucas 32, Robocar Poli 27, Paw Patrol 26, **Tayo the Little Bus 26** (v2), Curious George 15, Unicorn Academy 11, **Octonauts 10** (v2), Cars Toons 10, Tiny Chef 8, Gabby's Dollhouse 4, plus the v3 iview acquisitions: Supertato 102, Rafi The Wishing Wizard 50, City Island 40, Flower and Flour 39, The Adventures of Paddington 31, Knee High Spies 20 — **Bluey removed in v2** |
 | "Bluey" | smart 10 | Bluey 144 eps (S1 52 / S2 51 / S3 41, ~7:18 min avg) |
-| "Kids Showcase" | smart 13 (new in v2) | Gabby's Dollhouse 4 + Octonauts 10 + The Tiny Chef Show 8 = 22 eps |
+| "Kids Showcase" | smart 13 (v2) | Gabby's Dollhouse 4 + Octonauts 10 + The Tiny Chef Show 8 = 22 eps |
+| "Kids Bedtime Mix" | smart 14 (v3) | Kids Bedtime library **excluding** "Bedtime Lullabies ABC Kids": BeddyByes 52 eps, Gurtha Nharana / Piki / Ninganah / Marringa / Tjitji lullaby clips, Bing "Blankie", Guess How Much I Love You "Bedtime Story" |
 | "Animation" | smart 3 | animated movies, 87–121 min |
 | "Kids Fillers" | smart 12 → filler preset 1 | 5 other-videos, ~1–6 min each (fallback padding) |
 
 Rerun collections: **1 "Kids Rerun"** (smart 11), **2 "Bluey Rerun"**
-(smart 10), **3 "Kids Showcase Rerun"** (smart 13) — all `Shuffle` orders.
+(smart 10), **3 "Kids Showcase Rerun"** (smart 13), **4 "Kids Bedtime
+Rerun"** (smart 14) — all `Shuffle` orders.
 Weekday items are `RerunFirstRun` (premiere + record); weekend items are
 `RerunRerun` (skip anything not aired on a weekday that week; empty history
 degrades to the full collection, never dead air).
@@ -387,6 +397,97 @@ DELETE FROM CollectionEnumeratorState WHERE PlayoutProgramScheduleAnchorId NOT I
 COMMIT;
 ```
 
+## Migration SQL (v3 — ABC iview acquisitions, applied 2026-12-07)
+
+Extends the pool with six shows acquired from ABC iview (Supertato, Rafi The
+Wishing Wizard, City Island, Flower and Flour, The Adventures of Paddington,
+Knee High Spies) and replaces the pinned 21:00 bedtime video with a mixed
+65-minute window over the new bedtime content (BeddyByes, the Indigenous
+lullaby clips, Bing / Guess How Much I Love You bedtime episodes — the long
+"Bedtime Lullabies ABC Kids" video is excluded from the slot and stays in
+the library). Bedtime items are rerun-typed like everything else, so
+weekends replay weekday-aired bedtime content.
+
+Paddington note: iview delivers it as one undifferentiated "series 0" pool;
+the three underlying house-code batches (ZW2511A / ZW3729A / ZW2512A) were
+mapped to production Seasons 2 / 3 / 4 by verifying episode titles against
+Paramount+ and TVmaze listings (iview publication dates are re-upload
+dates and must not be trusted for season order). The id→season/episode map
+is frozen in `scripts/iview/paddington_map.json` so future iview re-runs
+cannot renumber existing files.
+
+**Pre-apply requirement:** the bedtime-mix collection must resolve non-empty
+or `CheckForEmptyCollections` fails the build — apply only after ErsatzTV
+has scanned the new files. To force a scan ahead of the 6-hour interval:
+backdate `LibraryPath.LastScan` (with the container stopped) and restart;
+container start queues an immediate scan pass:
+
+```sql
+-- scan trigger (run with the container stopped, before the v3 migration)
+UPDATE LibraryPath SET LastScan = datetime('now', '-8 hours')
+ WHERE LibraryId IN (2, 19);  -- Shows, Kids Bedtime
+```
+
+Save as `kids-v3-iview-integration.sql`:
+
+```sql
+BEGIN;
+
+-- 1. Variety pool (smart collection 11 "Kids")
+UPDATE SmartCollection
+SET Query = 'type:show AND (title:pocoyo OR title:tayo OR title:dollhouse OR title:"unicorn academy" OR title:blaze OR title:curious OR title:poli OR title:paw OR title:"tiny chef" OR title:minuscule OR title:lucas OR title:"cars toons" OR title:octonauts OR title:supertato OR title:"flower and flour" OR title:rafi OR title:"knee high" OR title:"city island" OR title:paddington)'
+WHERE Id = 11;
+
+-- 2. Bedtime mix smart collection: Kids Bedtime library minus the long video
+INSERT INTO SmartCollection (Id, Name, Query)
+VALUES (14, 'Kids Bedtime Mix',
+        'type:other_video AND library_name:"Kids Bedtime" NOT title:"bedtime lullabies"');
+
+-- 3. Rerun collection so weekends replay weekday-aired bedtime content
+INSERT INTO RerunCollection
+  (Id, Name, CollectionType, SmartCollectionId, FirstRunPlaybackOrder, RerunPlaybackOrder)
+VALUES (4, 'Kids Bedtime Rerun', 5, 14, 3, 3);
+
+-- 4. Weekday bedtime item 14: One(search) -> Duration RerunFirstRun 21:00-22:05
+DELETE FROM ProgramScheduleOneItem WHERE Id = 14;
+UPDATE ProgramScheduleItem SET
+  CollectionType = 7,               -- RerunFirstRun
+  RerunCollectionId = 4,
+  PlaybackOrder = 3,                -- informational for rerun items
+  StartTime = '21:00:00',
+  SearchQuery = NULL,
+  SearchTitle = NULL
+WHERE Id = 14;
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (14, '01:05:00', 1, 20);     -- TailMode 1 = Offline (off-air at 22:05)
+
+-- 5. Weekend bedtime item 33: same but RerunRerun
+DELETE FROM ProgramScheduleOneItem WHERE Id = 33;
+UPDATE ProgramScheduleItem SET
+  CollectionType = 8,               -- RerunRerun
+  RerunCollectionId = 4,
+  PlaybackOrder = 3,
+  StartTime = '21:00:00',
+  SearchQuery = NULL,
+  SearchTitle = NULL
+WHERE Id = 33;
+INSERT INTO ProgramScheduleDurationItem (Id, PlayoutDuration, TailMode, DiscardToFillAttempts)
+VALUES (33, '01:05:00', 1, 20);
+
+-- 6. Clean rebuild slate for playout 10 (incl. the anchor-child tables!)
+DELETE FROM PlayoutItem  WHERE PlayoutId = 10;
+DELETE FROM PlayoutGap   WHERE PlayoutId = 10;
+DELETE FROM PlayoutAnchor WHERE PlayoutId = 10;
+DELETE FROM PlayoutProgramScheduleAnchor WHERE PlayoutId = 10;
+DELETE FROM RerunHistory WHERE PlayoutId = 10;
+DELETE FROM ScheduleItemsEnumeratorState WHERE PlayoutAnchorPlayoutId = 10;
+DELETE FROM PlayoutScheduleItemFillGroupIndex WHERE PlayoutId = 10;
+DELETE FROM CollectionEnumeratorState WHERE PlayoutProgramScheduleAnchorId NOT IN
+  (SELECT Id FROM PlayoutProgramScheduleAnchor);
+
+COMMIT;
+```
+
 ## Apply
 
 ```bash
@@ -498,12 +599,14 @@ docker start ersatztv
 | Bigger showcase | items 16 / 22 `PlayoutDuration` (e.g. `01:00:00` = 2 episodes/day) |
 | Showcase membership | smart collection 13 query (title-based, so new seasons flow in automatically) |
 | Next dominant show (likely Blaze, ~27% of variety airtime) | same block pattern: a smart collection for the show + a rerun collection + two bounded blocks — **review trigger: any show >20% of guide entries or parental report** |
+| Bedtime window length | items 14 / 33 `PlayoutDuration` (01:05:00 keeps the old ~22:02 off-air rhythm) |
+| Bedtime mix membership | smart collection 14 query — the `NOT title:"bedtime lullabies"` clause is what keeps the long video out of the slot; drop the clause to let it back in |
 | More/fewer movies per weekend day | add/remove a (episode, movie) item pair on schedule 11 and renumber `"Index"` (keep bounded total ≤ 15:40) |
 | Nightly reset back | `UPDATE Playout SET DailyRebuildTime='23:00:00' WHERE Id=10;` — but every reset wipes rerun history, so weekend reruns degrade to the full collection |
 | Shorter/longer planning window | `ConfigElement` rows `playout.days_to_build` / `xmltv.days_to_build` (global, all channels; keep both equal) |
 
 **Do not** use the ErsatzTV UI "Reset" button on this playout — it queues a
-Reset build which clears `RerunHistory` for **all three rerun collections**
+Reset build which clears `RerunHistory` for **all four rerun collections**
 (a plain rebuild is fine). If history ever needs a clean slate:
 `DELETE FROM RerunHistory WHERE PlayoutId=10;` with the container stopped.
 
