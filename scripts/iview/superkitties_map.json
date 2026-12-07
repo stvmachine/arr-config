@@ -1,0 +1,239 @@
+{
+ "_note": "Frozen id->season/episode map for SuperKitties (iview), suffix-ranked dense numbering per season. Never renumber on future runs; new ids append by suffix rank. Scope: last iview season only (plus the previously-acquired series-1 Christmas special); earlier-season ids are intentionally NOT in the library.",
+ "show": "SuperKitties",
+ "ZW5118A001S00": {
+  "season": 2,
+  "episode": 1,
+  "title": "Jumbo Rat"
+ },
+ "ZW5118A002S00": {
+  "season": 2,
+  "episode": 2,
+  "title": "New Friend Fiasco"
+ },
+ "ZW5118A003S00": {
+  "season": 2,
+  "episode": 3,
+  "title": "Dancing Piggy"
+ },
+ "ZW5118A004S00": {
+  "season": 2,
+  "episode": 4,
+  "title": "Super Helpers"
+ },
+ "ZW5118A005S00": {
+  "season": 2,
+  "episode": 5,
+  "title": "Museum Mayhem"
+ },
+ "ZW5118A006S00": {
+  "season": 2,
+  "episode": 6,
+  "title": "Big Dig"
+ },
+ "ZW5118A007S00": {
+  "season": 2,
+  "episode": 7,
+  "title": "Copy Hats"
+ },
+ "ZW5118A008S00": {
+  "season": 2,
+  "episode": 8,
+  "title": "Telescope Trouble"
+ },
+ "ZW5118A009S00": {
+  "season": 2,
+  "episode": 9,
+  "title": "Cat's Pajamas"
+ },
+ "ZW5118A010S00": {
+  "season": 2,
+  "episode": 10,
+  "title": "Country Kitty"
+ },
+ "ZW5118A011S00": {
+  "season": 2,
+  "episode": 11,
+  "title": "Bone Bandit"
+ },
+ "ZW5118A012S00": {
+  "season": 2,
+  "episode": 12,
+  "title": "Cheesy Chase"
+ },
+ "ZW5118A013S00": {
+  "season": 2,
+  "episode": 13,
+  "title": "Seed Stealer"
+ },
+ "ZW5118A014S00": {
+  "season": 2,
+  "episode": 14,
+  "title": "Dastardly Dumpster"
+ },
+ "ZW5118A015S00": {
+  "season": 2,
+  "episode": 15,
+  "title": "Wacky Weather"
+ },
+ "ZW5118A016S00": {
+  "season": 2,
+  "episode": 16,
+  "title": "Kittydale Racers"
+ },
+ "ZW5118A017S00": {
+  "season": 2,
+  "episode": 17,
+  "title": "Brand New Bestie"
+ },
+ "ZW5118A018S00": {
+  "season": 2,
+  "episode": 18,
+  "title": "Cat-o-flauge Kitty"
+ },
+ "ZW5118A019S00": {
+  "season": 2,
+  "episode": 19,
+  "title": "Boat Ride Ruckus"
+ },
+ "ZW5118A020S00": {
+  "season": 2,
+  "episode": 20,
+  "title": "Favorite Fishy Cake"
+ },
+ "ZW5118A021S00": {
+  "season": 2,
+  "episode": 21,
+  "title": "Flying Piggy"
+ },
+ "ZW5118A022S00": {
+  "season": 2,
+  "episode": 22,
+  "title": "Zoomies"
+ },
+ "ZW5118A023S00": {
+  "season": 2,
+  "episode": 23,
+  "title": "Super Spooky House"
+ },
+ "ZW5118A024S00": {
+  "season": 2,
+  "episode": 24,
+  "title": "Pumpkin Ball"
+ },
+ "ZW5118A025S00": {
+  "season": 2,
+  "episode": 25,
+  "title": "New King in Town"
+ },
+ "ZW5118A026S00": {
+  "season": 2,
+  "episode": 26,
+  "title": "Tiny Trouble"
+ },
+ "ZW5118A027S00": {
+  "season": 2,
+  "episode": 27,
+  "title": "Runaway Sleigh"
+ },
+ "ZW5118A028S00": {
+  "season": 2,
+  "episode": 28,
+  "title": "Hanukkah Rescue"
+ },
+ "ZW5118A029S00": {
+  "season": 2,
+  "episode": 29,
+  "title": "Bossy Birdy"
+ },
+ "ZW5118A030S00": {
+  "season": 2,
+  "episode": 30,
+  "title": "Brightest Night"
+ },
+ "ZW5118A031S00": {
+  "season": 2,
+  "episode": 31,
+  "title": "Mystery Boot Bandit"
+ },
+ "ZW5118A032S00": {
+  "season": 2,
+  "episode": 32,
+  "title": "Slippery Situation"
+ },
+ "ZW5118A033S00": {
+  "season": 2,
+  "episode": 33,
+  "title": "Quest for Nests"
+ },
+ "ZW5118A034S00": {
+  "season": 2,
+  "episode": 34,
+  "title": "Pretend Piano Player"
+ },
+ "ZW5118A035S00": {
+  "season": 2,
+  "episode": 35,
+  "title": "Never-Ending Rainbow"
+ },
+ "ZW5118A036S00": {
+  "season": 2,
+  "episode": 36,
+  "title": "Lost Leashes"
+ },
+ "ZW5118A039S00": {
+  "season": 2,
+  "episode": 37,
+  "title": "Cheese-Cano"
+ },
+ "ZW5118A040S00": {
+  "season": 2,
+  "episode": 38,
+  "title": "Super Silly Videos"
+ },
+ "ZW5118A041S00": {
+  "season": 2,
+  "episode": 39,
+  "title": "Colossal Quacksley"
+ },
+ "ZW5118A042S00": {
+  "season": 2,
+  "episode": 40,
+  "title": "Great Pizza Chase"
+ },
+ "ZW5118A043S00": {
+  "season": 2,
+  "episode": 41,
+  "title": "Purr N Go Rescue"
+ },
+ "ZW5118A044S00": {
+  "season": 2,
+  "episode": 42,
+  "title": "Peanut Butter Problem"
+ },
+ "ZW5118A045S00": {
+  "season": 2,
+  "episode": 43,
+  "title": "Robo-Friends"
+ },
+ "ZW5118A046S00": {
+  "season": 2,
+  "episode": 44,
+  "title": "Wacky Wiggles"
+ },
+ "ZW5118A047S00": {
+  "season": 2,
+  "episode": 45,
+  "title": "Critter Tower Takedown"
+ },
+ "ZW5118A048S00": {
+  "season": 2,
+  "episode": 46,
+  "title": "Kickin' Kitty"
+ },
+ "ZW5117A072S00": {
+  "season": 1,
+  "episode": 50,
+  "title": "Merry Mousemas"
+ }
+}

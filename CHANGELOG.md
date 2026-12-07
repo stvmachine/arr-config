@@ -64,6 +64,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bedtime content (the pinned long lullaby video is excluded from the slot
   but stays in the library) — rerun-typed so weekends still replay weekday
   content. Scan-trigger and procedure in `docs/kids-channel-schedule.md`.
+- Kids channel v3.1 (applied 2026-12-08, in the school-hours off-air window):
+  Lucas the Spider left the variety rotation (its 1-minute episodes were the
+  only content that fit small Duration-window remainders, producing
+  measured 8–9-episode streaks at window tails; it stays in the library for
+  on-demand), and the second iview batch joined the pool: SuperKitties
+  series 2 (46 eps, plus the Christmas special) and Santiago of the Seas
+  series 2 (43 eps, plus its special, renumbered to its production-rank
+  S01E02). Bedtime mix unchanged — the Indigenous lullaby clips stay in
+  after all. Also acquired "Waffles + Mochi's Restaurant" S01 via Sonarr
+  (the original Waffles + Mochi and Sarah & Duck are Netflix/iview-expired
+  and unavailable; both stay monitored in Sonarr and will auto-grab if they
+  surface). Numbering frozen in `scripts/iview/superkitties_map.json` /
+  `santiago_map.json`; verified after apply: zero Lucas items, worst
+  show-streak down from 9 to 4, bedtime windows intact.
+
 - Persisted `gluetun-qbt-watchdog` recovery state to
   `/config/gluetun-qbt-watchdog-state` (mounted at `/state`) so recovery
   counters and the VPN restart budget survive container recreation. Without

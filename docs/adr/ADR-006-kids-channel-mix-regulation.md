@@ -182,15 +182,25 @@ Applied together with ADR-005 in one migration (v2 SQL in
 
 Content acquired from ABC iview (`scripts/iview/`) extended both decisions:
 
-1. **Variety pool grows to 19 shows**: Supertato (102), Rafi The Wishing
+1. **Variety pool grows to 20 shows**: Supertato (102), Rafi The Wishing
    Wizard (50), City Island (40), Flower and Flour (39), The Adventures of
    Paddington (31 — iview's "series 0" pool split by house-code batch into
    production Seasons 2/3/4, verified against Paramount+/TVmaze; numbering
    frozen in `scripts/iview/paddington_map.json`), Knee High Spies (20)
-   joined smart collection 11. The three linked one-off specials
-   (SuperKitties, Iron Man, Santiago Christmas episodes) were downloaded to
-   the library but deliberately **not** added to the year-round pool —
-   seasonal content.
+   joined smart collection 11 in the first iview batch; SuperKitties (96,
+   both iview series) and Santiago of the Seas (80, both series) joined in
+   the second — scoped to the **last iview season of each** (SuperKitties
+   series 2 + the previously-acquired Christmas special = 47 eps; Santiago
+   series 2 + its Christmas special = 44 eps; suffix-ranked numbering frozen
+   in `scripts/iview/superkitties_map.json` / `santiago_map.json`). The
+   Iron Man Christmas special remains library-only, seasonal content.
+2. **Lucas the Spider left the rotation** (v3.1): its 32 one-minute
+   episodes were the only content small enough to fit Duration-window
+   remainders, so every window tail drained into Lucas streaks (measured
+   consecutive runs of 8 and 9 in the built plan). Removed from the
+   variety pool; the show stays in the library for on-demand viewing.
+   General lesson recorded: micro-content in a Duration pool clusters at
+   window tails — keep such content out of scheduled pools.
 2. **The 21:00 bedtime slot became a mix** (explicit user preference):
    a 65-minute Duration window over a new "Kids Bedtime Mix" collection —
    the Kids Bedtime library *excluding* the pinned long video — airing

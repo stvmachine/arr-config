@@ -14,20 +14,13 @@ from iview_enum import fetch, flight_text
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"
 
 FULL_SHOWS = {
-    "flower-and-flour":              "/data/media/tv",
-    "rafi-the-wishing-wizard":       "/data/media/tv",
-    "knee-high-spies":               "/data/media/tv",
-    "adventures-of-paddington":      "/data/media/tv",
-    "supertato":                     "/data/media/tv",
-    "city-island":                   "/data/media/tv",
-    "beddybyes":                     "/data/media/kids-bedtime",  # sleep content
+    "superkitties":              "/data/media/tv",
+    "santiago-of-the-seas":      "/data/media/tv",
 }
 
 SPECIFIC = [
     # (slug, video id, target base dir)
-    ("superkitties",                  "ZW5117A072S00", "/data/media/tv"),
     ("iron-man-and-his-awesome-friends", "ZW5119A029S00", "/data/media/tv"),
-    ("santiago-of-the-seas",           "ZW4860A006S00", "/data/media/tv"),
     ("gurtha-nharana-lullaby",         "CH2429S001S00", "/data/media/kids-bedtime"),
     ("piki-lullaby",                  "CH2329H001S00", "/data/media/kids-bedtime"),
     ("ninganah-lullaby",              "CH2229H001S00", "/data/media/kids-bedtime"),
