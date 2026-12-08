@@ -83,13 +83,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/data/media/tv/BeddyByes/Season 01` and were added to Sonarr
   (TVDB 464711, unmonitored, 52/52 imported — the iview suffix
   numbering matched TVDB's episode order exactly, so no renaming was
-  needed). The bedtime-mix collection now draws it as episodes
-  (`type:episode AND show_title:"BeddyByes"`) alongside the remaining
-  bedtime other-videos; verified after apply: build clean, every bedtime
-  window still fills with BeddyByes + lullabies + Bing/GHMAILY, weekend
-  rerun filtering intact. Migration:
+  needed). Migration:
   `ersatztv-config/scripts/kids-v4-beddybyes.sql`; backup
   `ersatztv.sqlite3.backup-before-kids-v4-*`.
+- Bedtime became a two-part ritual (2026-12-09, v5): ONE BeddyByes
+  episode at 21:00 (rotating nightly, chronological, rerun-typed so
+  weekends replay weekday-aired episodes), then the five Indigenous
+  lullaby clips looping until the 22:05 off-air. Bing and Guess How Much
+  I Love You left the slot (still in the library). The v4 mix collections
+  stay dormant for a one-query revert. Verified: build clean, tonight =
+  BeddyByes "Seeds" 21:00–21:11 then the lullaby loop. Migration:
+  `ersatztv-config/scripts/kids-v5-bedtime-formula.sql`; backup
+  `ersatztv.sqlite3.backup-before-kids-v5-*`.
 - Torrent quiet hours for the Kids channel (2026-12-08): qBittorrent's
   built-in scheduler now throttles downloads to 1 KiB/s during
   05:00–22:05 every day (the union of weekday and weekend on-air hours;

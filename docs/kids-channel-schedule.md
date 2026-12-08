@@ -31,26 +31,26 @@ database*, not anything in this repo's compose files — hence this runbook.
 | 16:00 | Variety (premieres) | 1:00 | Kids rerun coll 1 | 17:00 |
 | 17:00 | Bluey (premieres) | 0:30 | Bluey rerun coll 2 | 17:30 |
 | 17:30 | Variety (premieres) | 3:30 | Kids rerun coll 1 | 21:00 |
-| 21:00 | **Bedtime mix** (BeddyByes + lullaby clips + bedtime episodes, premiers) | 1:05 | Bedtime rerun coll 4 | 22:05 |
+| 21:00 | **BeddyByes episode** (premieres, one per night, chronological) | ~0:11 | BeddyByes rerun coll 5 | ~21:11 |
+| ~21:11 | **Lullaby clips** (Indigenous lullabies, shuffling on a gentle loop) | 0:54 | smart coll 15 "Kids Lullabies" | 22:05 |
 | 22:05 | off-air until 05:00 | — | — | — |
 
 - All weekday items are **fixed-start Duration blocks** (`TailMode=Offline`,
-  "Kids Fillers" fallback padding — except the bedtime block, which has no
-  filler: wind-down content ends and the channel goes off-air); exact
-  boundaries, no movies, no truncation.
+  "Kids Fillers" fallback padding — except the bedtime pair: the BeddyByes
+  One item, then a dynamic lullaby Duration window with no filler; wind-down
+  content ends and the channel goes off-air); exact boundaries, no movies,
+  no truncation.
 - Bluey dose: 2 × ~4 eps = **~8 eps/day at predictable times** (~6% of
   airtime, ~17% of guide entries — down from ~33 eps/day / ~33% of entries).
   The 144-episode pool cycles every ~18 days.
-- The bedtime slot is a **mix**, not the single long lullaby video: the
-  collection (smart 14, v4) is the Kids Bedtime library *excluding*
-  "Bedtime Lullabies ABC Kids" (which stays in the library for on-demand
-  viewing) **plus BeddyByes as episodes** (it moved to the TV library in
-  v4 — the query mixes the two: `(type:other_video AND library_name:"Kids
-  Bedtime" NOT title:"bedtime lullabies") OR (type:episode AND
-  show_title:"BeddyByes")`), so the 21:00 window chains BeddyByes
-  episodes, the short Indigenous lullabies (Gurtha Nharana, Piki,
-  Ninganah, Marringa, Tjitji), and the Bing / Guess How Much I Love You
-  bedtime episodes until the window fills.
+- **The bedtime slot is a two-part ritual** (v5, explicit preference):
+  ONE BeddyByes episode at 21:00 (rotating nightly through all 52 in
+  chronological order, rerun-typed so weekends replay weekday-aired
+  episodes), then the five Indigenous lullaby clips — Gurtha Nharana, Piki,
+  Ninganah, Marringa, Tjitji — shuffling and gently looping until 22:05.
+  Bing and Guess How Much I Love You left the slot (files stay in the
+  library for on-demand); the previous "mix" collections (smart 14 /
+  rerun 4) are dormant and revertible with one query.
 
 ### Weekends (Sat–Sun) — schedule 11 "Kids Weekend" (via alternate)
 
@@ -68,7 +68,8 @@ database*, not anything in this repo's compose files — hence this runbook.
 | ~16:30 | Variety | 2:00 | Kids rerun coll 1 |
 | ~18:30 | Animated movie | 2:10 | smart coll 3 |
 | ~20:40 | Rerun flood until lullabies | — | Kids rerun coll 1 |
-| 21:00 (fixed) | **Bedtime mix** (weekday-aired only) | 1:05 | Bedtime rerun coll 4 |
+| 21:00 (fixed) | **BeddyByes episode** (weekday-aired only) | ~0:11 | BeddyByes rerun coll 5 |
+| ~21:11 | **Lullaby clips** (loop) | 0:54 | smart coll 15 "Kids Lullabies" |
 | ~22:05 | off-air until 05:00 | — | — |
 
 - Everything after the 05:00 anchor is **dynamic-start** (begins when the
@@ -91,13 +92,17 @@ database*, not anything in this repo's compose files — hence this runbook.
 | "Kids" (variety) | smart 11 | 20 shows / ~660 eps (v3.1): Pocoyo 53, Blaze 53, Minuscule 50, Robocar Poli 27, Paw Patrol 26, **Tayo the Little Bus 26** (v2), Curious George 15, Unicorn Academy 11, **Octonauts 10** (v2), Cars Toons 10, Tiny Chef 8, Gabby's Dollhouse 4, plus the iview acquisitions: Supertato 102, **SuperKitties 47** (series 2 + the Christmas special), Rafi The Wishing Wizard 50, **Santiago of the Seas 44** (series 2 + the Christmas special), City Island 40, Flower and Flour 39, The Adventures of Paddington 31, Knee High Spies 20 — **Bluey removed in v2, Lucas the Spider removed in v3.1** (its 1-minute episodes were the only content that fits small Duration-window remainders, so every window tail drained into Lucas streaks — measured runs of 8–9; it stays in the library for on-demand) |
 | "Bluey" | smart 10 | Bluey 144 eps (S1 52 / S2 51 / S3 41, ~7:18 min avg) |
 | "Kids Showcase" | smart 13 (v2) | Gabby's Dollhouse 4 + Octonauts 10 + The Tiny Chef Show 8 = 22 eps |
-| "Kids Bedtime Mix" | smart 14 (v3; v4 adds BeddyByes as episodes) | remaining Kids Bedtime other-videos **excluding** "Bedtime Lullabies ABC Kids" (Gurtha Nharana / Piki / Ninganah / Marringa / Tjitji lullaby clips, Bing "Blankie", Guess How Much I Love You "Bedtime Story") **plus** BeddyByes episodes via `type:episode AND show_title:"BeddyByes"` — BeddyByes became a proper TV show in v4 (52 eps, Sonarr-managed, TVDB 464711; the iview suffix numbering matched TVDB exactly, so no renumbering was needed) |
+| "Kids Lullabies" | smart 15 (v5) | the five Indigenous lullaby clips: Gurtha Nharana, Piki, Ninganah, Marringa, Tjitji — the post-episode wind-down loop |
+| "BeddyByes" | smart 16 (v5) | 52 eps (Sonarr-managed, TVDB 464711) — backs the nightly 21:00 episode via rerun coll 5 (Chronological) |
+| "Kids Bedtime Mix" | smart 14 (v4 — DORMANT) | the pre-v5 bedtime mix; unreferenced by any schedule item, kept for one-query revert |
+| "Animation" | smart 3 | animated movies, 87–121 min |
 | "Animation" | smart 3 | animated movies, 87–121 min |
 | "Kids Fillers" | smart 12 → filler preset 1 | 5 other-videos, ~1–6 min each (fallback padding) |
 
 Rerun collections: **1 "Kids Rerun"** (smart 11), **2 "Bluey Rerun"**
-(smart 10), **3 "Kids Showcase Rerun"** (smart 13), **4 "Kids Bedtime
-Rerun"** (smart 14) — all `Shuffle` orders.
+(smart 10), **3 "Kids Showcase Rerun"** (smart 13), **5 "BeddyByes Bedtime
+Rerun"** (smart 16, Chronological orders) — active; **4 "Kids Bedtime
+Rerun"** (smart 14) is dormant since v5.
 Weekday items are `RerunFirstRun` (premiere + record); weekend items are
 `RerunRerun` (skip anything not aired on a weekday that week; empty history
 degrades to the full collection, never dead air).
@@ -647,8 +652,10 @@ docker exec qbittorrent curl -s http://localhost:8080/api/v2/transfer/info
 | Bigger showcase | items 16 / 22 `PlayoutDuration` (e.g. `01:00:00` = 2 episodes/day) |
 | Showcase membership | smart collection 13 query (title-based, so new seasons flow in automatically) |
 | Next dominant show (likely Blaze, ~27% of variety airtime) | same block pattern: a smart collection for the show + a rerun collection + two bounded blocks — **review trigger: any show >20% of guide entries or parental report** |
-| Bedtime window length | items 14 / 33 `PlayoutDuration` (01:05:00 keeps the old ~22:02 off-air rhythm) |
-| Bedtime mix membership | smart collection 14 query — the `NOT title:"bedtime lullabies"` clause is what keeps the long video out of the slot; drop the clause to let it back in |
+| Bedtime window length | items 34 / 35 `PlayoutDuration` (00:54:00 lands the off-air at ~22:05 after an ~11-min episode) |
+| Bedtime episode source | item 14 / 33: swap the rerun collection, or change smart 16's query |
+| Back to the bedtime mix | re-point items 14/33 at rerun coll 4 (smart 14) and delete items 34/35 — the v4 collections are kept dormant for exactly this revert |
+| Lullaby loop membership | smart collection 15 query (title-based, so new clips flow in automatically) |
 | More/fewer movies per weekend day | add/remove a (episode, movie) item pair on schedule 11 and renumber `"Index"` (keep bounded total ≤ 15:40) |
 | Nightly reset back | `UPDATE Playout SET DailyRebuildTime='23:00:00' WHERE Id=10;` — but every reset wipes rerun history, so weekend reruns degrade to the full collection |
 | Shorter/longer planning window | `ConfigElement` rows `playout.days_to_build` / `xmltv.days_to_build` (global, all channels; keep both equal) |
