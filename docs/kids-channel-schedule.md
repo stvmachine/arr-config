@@ -31,26 +31,29 @@ database*, not anything in this repo's compose files — hence this runbook.
 | 16:00 | Variety (premieres) | 1:00 | Kids rerun coll 1 | 17:00 |
 | 17:00 | Bluey (premieres) | 0:30 | Bluey rerun coll 2 | 17:30 |
 | 17:30 | Variety (premieres) | 3:30 | Kids rerun coll 1 | 21:00 |
-| 21:00 | **BeddyByes episode** (premieres, one per night, chronological) | ~0:11 | BeddyByes rerun coll 5 | ~21:11 |
-| ~21:11 | **Lullaby clips** (Indigenous lullabies, shuffling on a gentle loop) | 0:54 | smart coll 15 "Kids Lullabies" | 22:05 |
-| 22:05 | off-air until 05:00 | — | — | — |
+| 21:00 | **Bedtime episode** (premieres; one of BeddyByes / Minuscule / Lucas the Spider / Bing / Guess How Much I Love You, shuffled nightly) | 0:01–0:11 | bedtime rerun coll 5 | ~21:01–21:11 |
+| ~21:11 | **Lullaby clips** (Indigenous lullabies, shuffling on a gentle loop) | 0:54 | smart coll 15 "Kids Lullabies" | ~22:00–22:05 |
+| ~22:05 | off-air until 05:00 | — | — | — |
 
 - All weekday items are **fixed-start Duration blocks** (`TailMode=Offline`,
-  "Kids Fillers" fallback padding — except the bedtime pair: the BeddyByes
+  "Kids Fillers" fallback padding — except the bedtime pair: the bedtime
   One item, then a dynamic lullaby Duration window with no filler; wind-down
   content ends and the channel goes off-air); exact boundaries, no movies,
   no truncation.
 - Bluey dose: 2 × ~4 eps = **~8 eps/day at predictable times** (~6% of
   airtime, ~17% of guide entries — down from ~33 eps/day / ~33% of entries).
   The 144-episode pool cycles every ~18 days.
-- **The bedtime slot is a two-part ritual** (v5, explicit preference):
-  ONE BeddyByes episode at 21:00 (rotating nightly through all 52 in
-  chronological order, rerun-typed so weekends replay weekday-aired
-  episodes), then the five Indigenous lullaby clips — Gurtha Nharana, Piki,
-  Ninganah, Marringa, Tjitji — shuffling and gently looping until 22:05.
-  Bing and Guess How Much I Love You left the slot (files stay in the
-  library for on-demand); the previous "mix" collections (smart 14 /
-  rerun 4) are dormant and revertible with one query.
+- **The bedtime slot is a two-part ritual** (v5/v6, explicit preference):
+  ONE episode at 21:00 drawn nightly (shuffled) from a five-source pool —
+  BeddyByes (52 eps, Sonarr-managed), Minuscule (50), Lucas the Spider
+  (32, bedtime-only since it left the daytime variety pool in v3.1), Bing
+  "Blankie" and Guess How Much I Love You "Bedtime Story" (one episode
+  each on disk) — rerun-typed so weekends replay weekday-aired episodes;
+  then the five Indigenous lullaby clips — Gurtha Nharana, Piki, Ninganah,
+  Marringa, Tjitji — shuffling and gently looping for 54 minutes. Short
+  episodes shift the lullaby start earlier; the lullaby time itself stays
+  constant. The previous "mix" collections (smart 14 / rerun 4) are
+  dormant and revertible with one query.
 
 ### Weekends (Sat–Sun) — schedule 11 "Kids Weekend" (via alternate)
 
@@ -68,7 +71,7 @@ database*, not anything in this repo's compose files — hence this runbook.
 | ~16:30 | Variety | 2:00 | Kids rerun coll 1 |
 | ~18:30 | Animated movie | 2:10 | smart coll 3 |
 | ~20:40 | Rerun flood until lullabies | — | Kids rerun coll 1 |
-| 21:00 (fixed) | **BeddyByes episode** (weekday-aired only) | ~0:11 | BeddyByes rerun coll 5 |
+| 21:00 (fixed) | **Bedtime episode** (weekday-aired only; five-source shuffle) | 0:01–0:11 | bedtime rerun coll 5 |
 | ~21:11 | **Lullaby clips** (loop) | 0:54 | smart coll 15 "Kids Lullabies" |
 | ~22:05 | off-air until 05:00 | — | — |
 
@@ -93,15 +96,15 @@ database*, not anything in this repo's compose files — hence this runbook.
 | "Bluey" | smart 10 | Bluey 144 eps (S1 52 / S2 51 / S3 41, ~7:18 min avg) |
 | "Kids Showcase" | smart 13 (v2) | Gabby's Dollhouse 4 + Octonauts 10 + The Tiny Chef Show 8 = 22 eps |
 | "Kids Lullabies" | smart 15 (v5) | the five Indigenous lullaby clips: Gurtha Nharana, Piki, Ninganah, Marringa, Tjitji — the post-episode wind-down loop |
-| "BeddyByes" | smart 16 (v5) | 52 eps (Sonarr-managed, TVDB 464711) — backs the nightly 21:00 episode via rerun coll 5 (Chronological) |
+| "Kids Bedtime Shows" | smart 16 (v5; v6 broadened) | the 21:00 episode pool: BeddyByes 52 eps (Sonarr-managed, TVDB 464711) + Minuscule 50 + Lucas the Spider 32 (bedtime-only) + Bing "Blankie" + Guess How Much I Love You "Bedtime Story" (1 ep each) — via rerun coll 5 (Shuffle) |
 | "Kids Bedtime Mix" | smart 14 (v4 — DORMANT) | the pre-v5 bedtime mix; unreferenced by any schedule item, kept for one-query revert |
 | "Animation" | smart 3 | animated movies, 87–121 min |
 | "Animation" | smart 3 | animated movies, 87–121 min |
 | "Kids Fillers" | smart 12 → filler preset 1 | 5 other-videos, ~1–6 min each (fallback padding) |
 
 Rerun collections: **1 "Kids Rerun"** (smart 11), **2 "Bluey Rerun"**
-(smart 10), **3 "Kids Showcase Rerun"** (smart 13), **5 "BeddyByes Bedtime
-Rerun"** (smart 16, Chronological orders) — active; **4 "Kids Bedtime
+(smart 10), **3 "Kids Showcase Rerun"** (smart 13), **5 "Kids Bedtime
+Shows Rerun"** (smart 16 — the bedtime episode pool, Shuffle orders) — active; **4 "Kids Bedtime
 Rerun"** (smart 14) is dormant since v5.
 Weekday items are `RerunFirstRun` (premiere + record); weekend items are
 `RerunRerun` (skip anything not aired on a weekday that week; empty history

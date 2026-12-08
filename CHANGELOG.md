@@ -86,15 +86,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   needed). Migration:
   `ersatztv-config/scripts/kids-v4-beddybyes.sql`; backup
   `ersatztv.sqlite3.backup-before-kids-v4-*`.
-- Bedtime became a two-part ritual (2026-12-09, v5): ONE BeddyByes
-  episode at 21:00 (rotating nightly, chronological, rerun-typed so
-  weekends replay weekday-aired episodes), then the five Indigenous
-  lullaby clips looping until the 22:05 off-air. Bing and Guess How Much
-  I Love You left the slot (still in the library). The v4 mix collections
-  stay dormant for a one-query revert. Verified: build clean, tonight =
-  BeddyByes "Seeds" 21:00–21:11 then the lullaby loop. Migration:
-  `ersatztv-config/scripts/kids-v5-bedtime-formula.sql`; backup
-  `ersatztv.sqlite3.backup-before-kids-v5-*`.
+- Bedtime became a two-part ritual (2026-12-09, v5+v6): ONE episode at
+  21:00 drawn nightly (shuffled) from a five-source pool — BeddyByes (52,
+  Sonarr-managed), Minuscule (50), Lucas the Spider (32, bedtime-only
+  since v3.1 removed it from the daytime variety pool), Bing "Blankie"
+  and Guess How Much I Love You "Bedtime Story" (one episode each) —
+  rerun-typed so weekends replay weekday-aired episodes, then the five
+  Indigenous lullaby clips looping for 54 minutes until the off-air.
+  The v4 mix collections stay dormant for a one-query revert. Verified:
+  build clean, the week rotates across the pool with weekend reruns.
+  Migrations: `ersatztv-config/scripts/kids-v5-bedtime-formula.sql` /
+  `kids-v6-bedtime-pool.sql`; backups `ersatztv.sqlite3.backup-before-kids-v5-*`
+  / `-v6-*`.
 - Torrent quiet hours for the Kids channel (2026-12-08): qBittorrent's
   built-in scheduler now throttles downloads to 1 KiB/s during
   05:00–22:05 every day (the union of weekday and weekend on-air hours;
