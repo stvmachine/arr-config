@@ -78,6 +78,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   surface). Numbering frozen in `scripts/iview/superkitties_map.json` /
   `santiago_map.json`; verified after apply: zero Lucas items, worst
   show-streak down from 9 to 4, bedtime windows intact.
+- Torrent quiet hours for the Kids channel (2026-12-08): qBittorrent's
+  built-in scheduler now throttles downloads to 1 KiB/s during
+  05:00–22:05 every day (the union of weekday and weekend on-air hours;
+  weekday school hours are over-blocked by design since qBittorrent
+  supports only one time range per day-set). Seeding is unaffected
+  (upload limit unlimited). Verified live mid-window via the WebUI
+  localhost bypass (`dl_rate_limit 1024, up_rate_limit 0`). Config
+  backups: `qBittorrent.conf.backup-before-scheduler-*` /
+  `-before-schedule-tweak-*`; details and rollback in
+  `docs/kids-channel-schedule.md`.
 
 - Persisted `gluetun-qbt-watchdog` recovery state to
   `/config/gluetun-qbt-watchdog-state` (mounted at `/state`) so recovery

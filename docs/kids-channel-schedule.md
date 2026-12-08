@@ -589,7 +589,51 @@ rm -f /config/ersatztv-config/ersatztv.sqlite3-wal /config/ersatztv-config/ersat
 docker start ersatztv
 ```
 
-## Tuning knobs (all in the same tables)
+## Torrent quiet hours (qBittorrent)
+
+Torrent traffic must never compete with the Kids channel for bandwidth —
+**downloads only**: qBittorrent's built-in bandwidth scheduler applies
+alternative limits during the channel's on-air span, throttling downloads
+to 1 KiB/s (effectively paused; connections stay alive for a full-speed
+resume) while **seeding continues at full speed** (upload limit unlimited,
+per the household's seeding preference).
+
+| Setting | Value |
+|---|---|
+| Quiet window | **05:00:00 – 22:05:00, every day** (downloads only) |
+| Alternative DL limit | 1 KiB/s |
+| Alternative UP limit | 0 (= unlimited — seeding unaffected) |
+| Config keys | `[BitTorrent] Session\BandwidthSchedulerEnabled=true`, `Session\AlternativeGlobalDLSpeedLimit=1`, `Session\AlternativeGlobalUPSpeedLimit=0`; `[Preferences] Scheduler\start_time=05:00:00`, `Scheduler\end_time=22:05:00`, `Scheduler\days=0` (EveryDay) |
+
+- This is deliberately **static** (no runtime checking of ErsatzTV state):
+  the window is the union of both day types' on-air hours (weekday
+  05:00–08:30 + 16:00–22:05; weekend 05:00–22:05). qBittorrent supports
+  only one time range per day-set, so the exact weekday shape (two
+  separate blocks) is approximated by the single daily window — the only
+  over-blocked time is the weekday 08:30–16:00 school-hours off-air gap.
+  Boundary semantics (source-verified): inclusive `(start <= now) &&
+  (now <= end)`, checked every 30 s; the scheduler re-asserts the correct
+  state on every (re)start, so a restart outside the window clears any
+  persisted toggle.
+- **Side effect to remember**: Sonarr/Radarr grabs started during the day
+  trickle at 1 KiB/s and complete after 22:05 — while their seeding
+  continues normally at all hours. The iview downloader is unaffected (it
+  runs on the host, not through qBittorrent).
+- Applied 2026-12-08 by editing the config with the container stopped
+  (qBittorrent rewrites its config on exit — never edit it while running);
+  backup: `qBittorrent.conf.backup-before-scheduler-*` next to the config.
+- Runtime verification (WebUI localhost-bypass works from inside the
+  gluetun network namespace):
+
+```bash
+docker exec qbittorrent curl -s http://localhost:8080/api/v2/transfer/info
+# during the window: "dl_rate_limit":1024, "up_rate_limit":1024, speeds ~0
+```
+
+- Rollback: restore the config backup with the container stopped, or set
+  `Session\BandwidthSchedulerEnabled=false`.
+
+
 
 | Want | Change |
 |---|---|
