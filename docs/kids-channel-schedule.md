@@ -440,6 +440,14 @@ UPDATE LibraryPath SET LastScan = datetime('now', '-8 hours')
  WHERE LibraryId IN (2, 19);  -- Shows, Kids Bedtime
 ```
 
+**Deleted files leave flagged ghosts (known ErsatzTV behavior):** the local
+scanner logs "Flagging missing …" but never removes the items — there is
+no removal sweep for local libraries. Flagged items are skipped by the
+playout builder (verified: zero scheduled occurrences) and are harmless;
+do **not** hand-delete their DB rows, because ErsatzTV's Lucene search
+index would keep stale documents and pools could then resolve missing
+files. Re-adding a same-named file re-attaches cleanly on the next scan.
+
 Save as `kids-v3-iview-integration.sql`:
 
 ```sql
