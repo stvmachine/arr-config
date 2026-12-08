@@ -42,11 +42,15 @@ database*, not anything in this repo's compose files — hence this runbook.
   airtime, ~17% of guide entries — down from ~33 eps/day / ~33% of entries).
   The 144-episode pool cycles every ~18 days.
 - The bedtime slot is a **mix**, not the single long lullaby video: the
-  collection is the Kids Bedtime library *excluding* "Bedtime Lullabies ABC
-  Kids" (which stays in the library for on-demand viewing), so the 21:00
-  window chains BeddyByes episodes, the short Indigenous lullabies (Gurtha
-  Nharana, Piki, Ninganah, Marringa, Tjitji), and the Bing / Guess How Much
-  I Love You bedtime episodes until the window fills.
+  collection (smart 14, v4) is the Kids Bedtime library *excluding*
+  "Bedtime Lullabies ABC Kids" (which stays in the library for on-demand
+  viewing) **plus BeddyByes as episodes** (it moved to the TV library in
+  v4 — the query mixes the two: `(type:other_video AND library_name:"Kids
+  Bedtime" NOT title:"bedtime lullabies") OR (type:episode AND
+  show_title:"BeddyByes")`), so the 21:00 window chains BeddyByes
+  episodes, the short Indigenous lullabies (Gurtha Nharana, Piki,
+  Ninganah, Marringa, Tjitji), and the Bing / Guess How Much I Love You
+  bedtime episodes until the window fills.
 
 ### Weekends (Sat–Sun) — schedule 11 "Kids Weekend" (via alternate)
 
@@ -87,7 +91,7 @@ database*, not anything in this repo's compose files — hence this runbook.
 | "Kids" (variety) | smart 11 | 20 shows / ~660 eps (v3.1): Pocoyo 53, Blaze 53, Minuscule 50, Robocar Poli 27, Paw Patrol 26, **Tayo the Little Bus 26** (v2), Curious George 15, Unicorn Academy 11, **Octonauts 10** (v2), Cars Toons 10, Tiny Chef 8, Gabby's Dollhouse 4, plus the iview acquisitions: Supertato 102, **SuperKitties 47** (series 2 + the Christmas special), Rafi The Wishing Wizard 50, **Santiago of the Seas 44** (series 2 + the Christmas special), City Island 40, Flower and Flour 39, The Adventures of Paddington 31, Knee High Spies 20 — **Bluey removed in v2, Lucas the Spider removed in v3.1** (its 1-minute episodes were the only content that fits small Duration-window remainders, so every window tail drained into Lucas streaks — measured runs of 8–9; it stays in the library for on-demand) |
 | "Bluey" | smart 10 | Bluey 144 eps (S1 52 / S2 51 / S3 41, ~7:18 min avg) |
 | "Kids Showcase" | smart 13 (v2) | Gabby's Dollhouse 4 + Octonauts 10 + The Tiny Chef Show 8 = 22 eps |
-| "Kids Bedtime Mix" | smart 14 (v3) | Kids Bedtime library **excluding** "Bedtime Lullabies ABC Kids": BeddyByes 52 eps, Gurtha Nharana / Piki / Ninganah / Marringa / Tjitji lullaby clips, Bing "Blankie", Guess How Much I Love You "Bedtime Story" |
+| "Kids Bedtime Mix" | smart 14 (v3; v4 adds BeddyByes as episodes) | remaining Kids Bedtime other-videos **excluding** "Bedtime Lullabies ABC Kids" (Gurtha Nharana / Piki / Ninganah / Marringa / Tjitji lullaby clips, Bing "Blankie", Guess How Much I Love You "Bedtime Story") **plus** BeddyByes episodes via `type:episode AND show_title:"BeddyByes"` — BeddyByes became a proper TV show in v4 (52 eps, Sonarr-managed, TVDB 464711; the iview suffix numbering matched TVDB exactly, so no renumbering was needed) |
 | "Animation" | smart 3 | animated movies, 87–121 min |
 | "Kids Fillers" | smart 12 → filler preset 1 | 5 other-videos, ~1–6 min each (fallback padding) |
 

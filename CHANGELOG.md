@@ -78,6 +78,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   surface). Numbering frozen in `scripts/iview/superkitties_map.json` /
   `santiago_map.json`; verified after apply: zero Lucas items, worst
   show-streak down from 9 to 4, bedtime windows intact.
+- BeddyByes became a proper TV show (2026-12-09, v4): the 52 bedtime
+  clips moved from the Kids Bedtime other-video library to
+  `/data/media/tv/BeddyByes/Season 01` and were added to Sonarr
+  (TVDB 464711, unmonitored, 52/52 imported — the iview suffix
+  numbering matched TVDB's episode order exactly, so no renaming was
+  needed). The bedtime-mix collection now draws it as episodes
+  (`type:episode AND show_title:"BeddyByes"`) alongside the remaining
+  bedtime other-videos; verified after apply: build clean, every bedtime
+  window still fills with BeddyByes + lullabies + Bing/GHMAILY, weekend
+  rerun filtering intact. Migration:
+  `ersatztv-config/scripts/kids-v4-beddybyes.sql`; backup
+  `ersatztv.sqlite3.backup-before-kids-v4-*`.
 - Torrent quiet hours for the Kids channel (2026-12-08): qBittorrent's
   built-in scheduler now throttles downloads to 1 KiB/s during
   05:00–22:05 every day (the union of weekday and weekend on-air hours;
