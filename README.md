@@ -175,6 +175,16 @@ This stack includes the following services:
     [performance research](docs/research/ersatztv-performance.md).
   - Transcoding is software-only on this host (ErsatzTV in Docker on macOS has no
     hardware acceleration path); transcode scratch lives in a tmpfs at `/transcode`.
+  - **Live TV artwork workaround (PMS 1.43.5+)**: the server's SSRF guard refuses to
+    proxy XMLTV image URLs that resolve to private/tailnet addresses, so guide + artwork
+    are served through the public Tailscale Funnel
+    (`https://ersatztv.tail27222.ts.net`) with the funnel ingress IPs pinned in
+    `/etc/hosts` on the Mac, and the Plex guide source pointed at the funnel URL.
+    Full design, rollback, and the black-tile triage/remediation runbook (missing
+    posters are usually a source-library gap, not this bug — fix by adding the show
+    to Sonarr) live in
+    [ADR-007](docs/adr/ADR-007-workaround-plex-ssrf-guard-via-funnel.md) and the
+    `plex-livetv-artwork` project skill (`.opencode/skill/plex-livetv-artwork/`).
 
 - **tailscale-ersatztv** (Tailscale VPN sidecar for ersatztv)
   - Port: 8409 (forwards to ersatztv's web UI on the LAN)

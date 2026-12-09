@@ -118,6 +118,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `plex-livetv-artwork` project skill (`.opencode/skill/plex-livetv-artwork/`)
+  capturing the black-tile triage and remediation runbook proven on
+  2026-12-09: how to distinguish the PMS SSRF-guard/funnel failure (log
+  refusals, `/etc/hosts` pin drift) from the missing-source-artwork gap
+  (no `<icon>` in the XMLTV), the ETV API facts (`X-Etv-Api-Key`,
+  `POST /api/libraries/{id}/scan`, `POST /api/channels/{n}/playout/reset`),
+  the Sonarr Kodi-metadata route for adding artwork, the
+  `reloadGuide` + photo-transcoder verification steps, and the dead
+  ends ruled out along the way (wrong API header spellings, the
+  nonexistent playout-restart route, hand-scraping posters that
+  TVmaze doesn't cover, `Preferences.xml` vs `Preferences.json`).
+  README's ersatztv section now carries a short note pointing at the
+  ADR-007 workaround and the skill.
 - Tailscale connectivity for ErsatzTV
   (reasoning in `docs/adr/ADR-002-route-ersatztv-through-tailscale.md`)
   - Enabled `ersatztv` behind a `tailscale-ersatztv` sidecar (audiobookshelf
@@ -149,6 +162,52 @@ To migrate from Overseerr to Seerr:
 5. Start new container: `docker compose up -d seerr`
 
 See [Seerr Migration Guide](https://docs.seerr.dev/migration-guide) for more details.
+
+### Fixed
+
+- Live TV channel logos and programme artwork (black tiles in Plex since the
+  native server auto-updated to 1.43.6): Plex 1.43.5.11079 introduced an SSRF
+  guard that refuses to proxy XMLTV image URLs resolving to private/CGNAT
+  addresses ("not a permitted destination for a caller-supplied URL",
+  [thread 946100](https://forums.plex.tv/t/lan-xmltv-channel-logos-and-program-artwork-refused-since-1-43-5-11079/946100)),
+  which rejects every icon ErsatzTV stamps with its tailnet host
+  (`ersatztv` → 100.124.254.102). Workaround (full design and rollback in
+  [ADR-007](docs/adr/ADR-007-workaround-plex-ssrf-guard-via-funnel.md)): publish
+  ErsatzTV via Tailscale Funnel (`https://ersatztv.tail27222.ts.net`), pin that
+  FQDN to the funnel's public ingress IPs in `/etc/hosts` on the Mac (MagicDNS
+  would otherwise resolve it to the tailnet IP, which the guard refuses), point
+  the Plex XMLTV guide source at the funnel URL (direct edit of
+  `media_provider_resources` row 45, backup at
+  `…/Plug-in Support/Databases/backup-guide-url-edit-20261209-135357/`), and
+  force a guide reload. Verified: logos and posters transcode HTTP 200 in
+  ~0.1–0.2 s, zero destination refusals since the resync, all 8 channels
+  re-matched automatically. Guide downloads now ride the funnel ingress
+  (~0.4–0.8 s per sync); channel streams are unchanged (still tailnet via
+  ADR-002).
+  Scope note (verified 2026-12-09, post-fix): the guard fix itself is
+  complete — every artwork URL that exists (755 programme posters, 8
+  channel logos) is funnel-hosted, and the PMS log has had zero
+  destination refusals since the 13:53 restart. Black tiles that remain
+  (Supertato, SuperKitties, Santiago Of The Seas, City Island, Flower
+  and Flour, Knee High Spies, Rafi The Wishing Wizard, the five
+  Indigenous lullaby clips) are a separate source gap: those programmes
+  carry no `<icon>` in the XMLTV because their ErsatzTV library folders
+  lack `poster.jpg`/`tvshow.nfo`, so Plex has nothing to render.
+  Remediation (add artwork, rescan, reloadGuide) and a triage rule are
+  in
+  [ADR-007 §"Residual issue"](docs/adr/ADR-007-workaround-plex-ssrf-guard-via-funnel.md#residual-issue-black-tiles-for-artwork-less-programmes-2026-12-09).
+  Remediation applied 2026-12-09 ~14:25 via Sonarr: the eight series
+  were added (monitoring off — no grabs, no file moves; Sonarr's
+  enabled Kodi metadata writer produced each show's
+  `tvshow.nfo`/`poster.jpg` and matched all of them to TVDB), ETV
+  rescanned via its API, the Kids playout was reset so rebuilt items
+  stamp the new funnel-hosted artwork, and the guide was force-reloaded.
+  Verified: 923/923 XMLTV icons funnel-hosted (was 755), zero HTTP
+  errors on the EPG reload, and PMS photo-transcodes the new posters
+  HTTP 200. Programme titles now follow TVDB canonical forms (e.g.
+  "City Island (2022)"); the title-based kids smart collections still
+  match. Remaining blank tiles: the five Indigenous lullaby clips only
+  (no artwork source exists).
 
 ## [1.0.0] - 2023-XX-XX
 
