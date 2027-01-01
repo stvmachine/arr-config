@@ -43,6 +43,15 @@ jobs:
           # an empty (and valid) nginx config, like the real host has.
           sudo mkdir -p /config/ersatztv-hdhr-config
           sudo touch /config/ersatztv-hdhr-config/nginx.conf
+          # Seerr's image drops to the PUID user without chowning its config
+          # directory, so a Docker-auto-created root-owned /config/seerr-config
+          # crashes it with EACCES on mkdir /app/config/logs (native Linux
+          # only — Docker Desktop maps bind-mount ownership loosely, which is
+          # why the real deployment and local tests never hit this). Pre-create
+          # it owned by the seerr user, exactly like setup.sh does on Linux
+          # hosts. UIDs match the .env.sample defaults this workflow deploys.
+          sudo mkdir -p /config/seerr-config
+          sudo chown 13008:13000 /config/seerr-config
 
       - uses: pnpm/action-setup@v4
 
