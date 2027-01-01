@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **BREAKING**: Replaced Docker Compose with [Alchemy](https://alchemy.run) as
+  the deployment tool (see
+  `docs/adr/ADR-009-adopt-alchemy-as-deployment-tool.md`).
+  - The stack is now a TypeScript program: `alchemy.run.ts` +
+    `src/config.ts` + `src/stacks/{vpn-torrent,arr,media-tools,transcoding,monitoring}.ts`,
+    mirroring the old Compose layout one-to-one.
+  - Deploy with `pnpm alchemy deploy`; preview with `pnpm alchemy plan`.
+    Image updates are opt-in: `PULL_IMAGES=true pnpm alchemy deploy` (plain
+    deploys reuse the engine's current image versions).
+  - Container names, DNS aliases, networks, bind mounts and the three
+    tracearr volumes (`ezarr_tracearr_*`, adopted + retained) are unchanged —
+    no data moves, and `docker exec`/`logs`/`restart` habits keep working.
+  - Stacks and the optional Readarr pair are toggled with `ENABLE_*` flags in
+    `.env` instead of YAML comments.
+  - The watchdog's previously hardcoded `GLUETUN_API_KEY` and qBittorrent
+    credentials moved from the Compose file into `.env` (same values).
+  - `setup.sh` remains for Linux hosts; the CI workflow now typechecks and
+    smoke-deploys the Alchemy stack on the ephemeral runner.
 - **BREAKING**: Migrated from Overseerr to Seerr (unified media request management)
   - Updated Docker image from `sctx/overseerr:latest` to `ghcr.io/seerr-team/seerr:latest`
   - Container name changed from `overseerr` to `seerr`
@@ -108,6 +126,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   backups: `qBittorrent.conf.backup-before-scheduler-*` /
   `-before-schedule-tweak-*`; details and rollback in
   `docs/kids-channel-schedule.md`.
+- Kids channel v8 — kids-safe movie pool + honest ratings (applied
+  2026-12-20 18:33 AEDT via the unattended automation armed for
+  2026-12-14 00:00 — the host slept from Dec 13 evening until Dec 20
+  18:32, so the queued apply fired on resume; container stopped ~40 s):
+  after
+  "Look Back" (2024, NR — Tatsuki Fujimoto's film) aired in Sunday
+  06:52's movie slot, the Kids Weekend movie slots now draw from a new
+  dedicated "Kids Movies" collection (smart 17: `type:movie AND
+  genre:animation AND (content_rating:G OR content_rating:PG)`) instead
+  of the "Animation" pool they shared with the Animation channel —
+  animation is not automatically kids content, and the gate fails closed
+  (only exactly G/PG animation can air; NR/unrated, R and PG-13 never
+  do; `content_rating` matches exactly, verified against the Mature
+  channel's NOT-PG pool). The Animation channel (playout 2) keeps its
+  full pool including Look Back. Unrated movies also got real ratings
+  through their NFO sidecars, which the container-start scan re-reads
+  and re-indexes (source-verified for v26.15.0): Look Back NR → PG-13
+  (BBFC 12 mapped to the MPAA lexicon; the US release was never rated;
+  Australia's controversial PG deliberately not used), Never After Dark
+  (unrated) → R (no official classification exists; supernatural
+  horror). Radarr's wake refresh reverts these sidecar ratings from
+  TMDb (observed twice, 2026-12-13 and 2026-12-20), so an idempotent
+  re-assert watchdog now runs every 6 h
+  (`ersatztv-config/scripts/rating-assert.sh` + a restart-free
+  `POST /api/libraries/1/scan`); the gate itself is immune to the
+  oscillation. Verified post-apply: playout-10 build Success=1, zero
+  Look Back items forward, upcoming weekend movies all G/PG, both
+  ratings landed in the DB and search index. No playout purge: the
+  built week had no further Look Back
+  items and rolling builds resolve the new collection; rerun history
+  untouched, so weekend reruns still match that week's weekdays.
+  Migration `ersatztv-config/scripts/kids-v8-movie-rating-gate.sql`;
+  backup `ersatztv.sqlite3.backup-before-kids-v8-20261220-183357`; log
+  `kids-v8-movie-rating-gate-apply.log`. Incident + design in
+  `docs/kids-channel-schedule.md` (§ v8).
 
 - Persisted `gluetun-qbt-watchdog` recovery state to
   `/config/gluetun-qbt-watchdog-state` (mounted at `/state`) so recovery
@@ -116,8 +169,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   crash-loop; reset a corrupt state by deleting `recovery.state` in that
   directory.
 
-### Added
+### Removed
 
+- The **Romance** channel (ETV channel 5) from the Live TV
+  lineup. The ETV API has no channel-delete, so it was done with direct
+  SQL surgery following the kids-schedule house pattern: fresh backup
+  at
+  `ersatztv.sqlite3.backup-before-romance-removal-20261209-153206`,
+  then explicit child-row deletes (playout items/anchors, schedule
+  item + type row, playout, channel logo artwork, channel) — note that
+  a raw `sqlite3` session has foreign keys OFF, so declared cascades
+  do not fire and orphans must be deleted by hand. ETV restarted after
+  the deletes to flush its in-memory channel cache (the XMLTV served
+  the dead channel until then), guide force-reloaded; verified 7
+  channels in both ETV and the Plex lineup, zero `C5.149` references,
+  EPG reload clean (0 HTTP errors). The "Romance" smart collection
+  (id 7, `type:movie AND genre:romance`, 2 titles) was left dormant
+  for easy revert; restore by re-adding a channel pointing at it.
 - `plex-livetv-artwork` project skill (`.opencode/skill/plex-livetv-artwork/`)
   capturing the black-tile triage and remediation runbook proven on
   2026-12-09: how to distinguish the PMS SSRF-guard/funnel failure (log
@@ -164,6 +232,29 @@ To migrate from Overseerr to Seerr:
 See [Seerr Migration Guide](https://docs.seerr.dev/migration-guide) for more details.
 
 ### Fixed
+
+- Live TV tuning failing on every channel with "Could not tune channel.
+  Please check your tuner or antenna" (five failed attempts 18:40–18:42,
+  all `http://ersatztv:5004/auto/v10?transcode=heavy` idle-timeouts):
+  two compounding breaks, both fixed (full design and rollback in
+  [ADR-008](docs/adr/ADR-008-restore-plex-tuner-hdtc-shim.md)).
+  1. ETV advertises itself as an HDTC-2US (transcoding HDHomeRun), so
+     Plex's grabber tunes the HDTC transcode URL `:5004/auto/vN` — a
+     route ETV has never implemented (its ports serve `/iptv` paths
+     only; on :8409 the URL only "works" because the SPA fallback
+     returns HTML with HTTP 200). Fixed with the `ersatztv-hdhr`
+     nginx shim (same netns, 5004 → ETV's direct
+     `/iptv/hdhr/channel/N.ts`); verified `video/mp2t` streaming
+     through the exact Plex URL.
+  2. ADR-007's `/etc/hosts` FQDN pin captured the bare name too:
+     `ersatztv` resolved (MagicDNS search domain → FQDN) to the funnel
+     ingress IPs, where port 5004 is refused — the Mac itself is a
+     tailnet member and reaches `100.124.254.102:8409` fine. Fixed with
+     a bare-hostname pin (`100.124.254.102 ersatztv`, host-local,
+     documented in the ADR); the artwork/guide funnel path (FQDN) is
+     untouched. `ETV_STREAMING_PORT=5004` was tried first and is a
+     documented dead end — it restores the listener but the `/auto`
+     route still does not exist.
 
 - Live TV channel logos and programme artwork (black tiles in Plex since the
   native server auto-updated to 1.43.6): Plex 1.43.5.11079 introduced an SSRF

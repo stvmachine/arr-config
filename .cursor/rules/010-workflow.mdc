@@ -30,7 +30,7 @@ alwaysApply: true
 - [020-codebase-structure.mdc](mdc:.cursor/rules/020-codebase-structure.mdc) - File organization
 - [030-bug-handling.mdc](mdc:.cursor/rules/030-bug-handling.mdc) - Bug handling with TODO comments
 - [040-python-style.mdc](mdc:.cursor/rules/040-python-style.mdc) - Python code style
-- [050-docker-compose.mdc](mdc:.cursor/rules/050-docker-compose.mdc) - Docker Compose guidelines
+- [050-alchemy-stack.mdc](mdc:.cursor/rules/050-alchemy-stack.mdc) - Alchemy stack guidelines
 - [060-shell-scripts.mdc](mdc:.cursor/rules/060-shell-scripts.mdc) - Shell script guidelines
 - [070-best-practices.mdc](mdc:.cursor/rules/070-best-practices.mdc) - Best practices
 - [080-common-tasks.mdc](mdc:.cursor/rules/080-common-tasks.mdc) - Common tasks

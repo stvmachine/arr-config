@@ -1,0 +1,18 @@
+---
+description: Alchemy stack configuration guidelines
+globs: alchemy.run.ts, src/**/*.ts
+---
+# Alchemy Stack Guidelines
+
+- This stack is deployed with Alchemy (https://alchemy.run), not Docker Compose
+- Keep services organized in `src/stacks/<stack>.ts`, mirroring the old Compose
+  stack layout (vpn-torrent, arr, media-tools, transcoding, monitoring)
+- All environment configuration flows through `src/config.ts` (effect/Config
+  reads of `.env`); add new keys there together with `.env.sample`
+- Use `Config.Redacted` for secrets, `Config.withDefault` for documented defaults
+- Document port mappings and volume mounts in README.md
+- Use `restart: "unless-stopped"` for services
+- Preserve container names — day-2 workflows (`docker exec`, `docker logs`) and
+  cross-service DNS depend on them
+- New images go through `image()` in `src/lib/docker.ts` so `PULL_IMAGES=false`
+  (frozen deploys) and `PULL_IMAGES=true` (update day) behave consistently

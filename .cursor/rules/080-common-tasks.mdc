@@ -6,16 +6,23 @@ alwaysApply: false
 
 ## Adding a New Service
 
-1. Add service definition to docker-compose.yml
+1. Add the container to the matching `src/stacks/<stack>.ts` module (new image
+   via `image()`, env keys via `src/config.ts` and `.env.sample`)
 2. Update README.md with port and description
 3. Verify environment variables are set
-4. Test the service starts correctly
+4. `pnpm typecheck`, then `pnpm alchemy plan` to preview, then deploy
 
-## Modifying docker-compose.yml
+## Modifying the Alchemy Stack
 
 1. Verify environment variables are set
-2. Check port conflicts
-3. Update README.md if ports or services change
+2. `pnpm typecheck` and `pnpm alchemy plan` (check for unintended replaces)
+3. Check port conflicts
+4. Update README.md if ports or services change
+
+## Updating Images
+
+1. `PULL_IMAGES=true pnpm alchemy deploy` (re-pulls and recreates changed containers)
+2. Optionally, remove obsolete images: `docker image prune`
 
 ## Updating Python Scripts
 

@@ -1,0 +1,73 @@
+import * as Alchemy from "alchemy";
+import { adopt } from "alchemy/AdoptPolicy";
+import * as Docker from "@alchemy.run/docker";
+import * as Effect from "effect/Effect";
+
+import { EzarrConfig } from "./src/config.ts";
+import { deployArr } from "./src/stacks/arr.ts";
+import { deployMediaTools } from "./src/stacks/media-tools.ts";
+import { deployMonitoring } from "./src/stacks/monitoring.ts";
+import { deployTranscoding } from "./src/stacks/transcoding.ts";
+import { deployVpnTorrent } from "./src/stacks/vpn-torrent.ts";
+
+/**
+ * Ezarr media stack — https://alchemy.run
+ *
+ * Deploy with `pnpm alchemy deploy`; preview with `pnpm plan`. All state
+ * lives in `.alchemy/` (back it up together with `.env`). Every container
+ * keeps the name it had under Docker Compose, so `docker exec`, `docker
+ * logs` and `docker restart` muscle memory keep working.
+ *
+ * Image updates are opt-in: `PULL_IMAGES=true pnpm alchemy deploy` is the
+ * old `docker compose pull && docker compose up -d`.
+ */
+export default Alchemy.Stack(
+  "ezarr",
+  {
+    providers: Docker.providers(),
+    state: Alchemy.localState(),
+  },
+  Effect.gen(function* () {
+    const config = yield* EzarrConfig;
+
+    // Shared bridge network, same physical name the Compose project used,
+    // adopted so the cutover deploy succeeds even if `docker compose down`
+    // leaves the network behind (an external container attached to it).
+    const network = yield* Docker.Network("ezarr-network", {
+      name: "ezarr_default",
+    }).pipe(adopt(true));
+
+    if (config.enable.vpnTorrent) {
+      yield* deployVpnTorrent({ config, network: network.name });
+    }
+    if (config.enable.arr) {
+      yield* deployArr({ config, network: network.name });
+    }
+    if (config.enable.mediaTools) {
+      yield* deployMediaTools({ config, network: network.name });
+    }
+    if (config.enable.transcoding) {
+      yield* deployTranscoding({ config });
+    }
+    const monitoring = config.enable.monitoring
+      ? yield* deployMonitoring({ config })
+      : undefined;
+
+    return {
+      urls: {
+        qbittorrent: "http://<server-ip>:8080",
+        sonarr: "http://<server-ip>:8989",
+        radarr: "http://<server-ip>:7878",
+        prowlarr: "http://<server-ip>:9696",
+        seerr: "http://<server-ip>:5055",
+        bazarr: "http://<server-ip>:6767",
+        tdarr: "http://<server-ip>:8265",
+        ersatztv: "http://<server-ip>:8409",
+        audiobookshelf: "http://<server-ip>:13378",
+        tracearr: monitoring
+          ? `http://<server-ip>:${monitoring.tracearrPort}`
+          : undefined,
+      },
+    };
+  }),
+);

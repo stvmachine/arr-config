@@ -28,58 +28,73 @@ This repository
 1. To get started, clone the repository in a directory of your choosing. **Note: this will be where
    your installation and media will be as well, so think about this a bit.**
 2. Copy `.env.sample` to a real `.env` by running `$ cp .env.sample .env`.
-3. Set the environment variables to your liking. Note that `ROOT_DIR` should be the directory you
-   have cloned this in.
-4. Before the first startup, generate three distinct Tracearr secrets and save each output under
+3. Set the environment variables to your liking.
+4. Before the first startup, generate four distinct secrets and save each output under
    its corresponding key in `.env`:
 
    ```bash
+   openssl rand -hex 16 # GLUETUN_API_KEY
    openssl rand -hex 32 # TRACEARR_DB_PASSWORD
    openssl rand -hex 32 # TRACEARR_JWT_SECRET
    openssl rand -hex 32 # TRACEARR_COOKIE_SECRET
    ```
 
-   `TRACEARR_PORT` defaults to `3000`. Existing `.env` files must have these keys added; do not
-   overwrite the file. Keep the secrets with your backups. The database password is used at
+   `TRACEARR_PORT` defaults to `3000`. Keep the secrets with your backups. The database password is used at
    initialization, so changing it in `.env` alone does not change an existing database password.
 
-5. Run `setup.sh` as superuser. This will set up your users, a system of directories, ensure
-   permissions are set correctly and sets some more environment variables for docker compose.
-6. The Docker Compose configuration is split into modular files organized by stack:
-   - `docker-compose.yml` - Main file that includes all stack configurations
-   - `stacks/vpn-torrent/compose.yml` - VPN and torrent services (gluetun, qbittorrent)
-   - `stacks/arr/compose.yml` - *arr services (sonarr, radarr, prowlarr, and optional services)
-   - `stacks/media-tools/compose.yml` - Media management tools (seerr, bazarr, recyclarr)
-   - `stacks/transcoding/compose.yml` - Transcoding services (tdarr, tdarr-node)
-   - `stacks/monitoring/compose.yml` - Plex monitoring (tracearr, tracearr-db, tracearr-redis)
+5. **Linux hosts only:** run `./setup.sh` as superuser. This creates the service users and the
+   `mediacenter` group, prepares the `/config`, `/data` and `/transcode_cache` directories, and
+   sets permissions. On Docker Desktop (macOS/Windows) bind mounts are auto-created inside the
+   Docker VM, so this step is not needed.
+6. Deploy the stack with [Alchemy](https://alchemy.run):
 
-   If you want to disable a service, comment it out in the appropriate stack file, or comment out the entire stack include in `docker-compose.yml`.
+   ```bash
+   pnpm install
+   pnpm alchemy deploy
+   ```
 
-7. Run `docker compose up`.
+   The deployment is a TypeScript program, split into modules that mirror the old Compose stacks:
+   - `alchemy.run.ts` - Stack root: providers, shared network, stack toggles
+   - `src/config.ts` - every `.env` key, typed, with defaults
+   - `src/stacks/vpn-torrent.ts` - VPN and torrent services (gluetun, qbittorrent, watchdog)
+   - `src/stacks/arr.ts` - *arr services (sonarr, radarr, prowlarr, ersatztv + tailscale sidecars,
+     audiobookshelf + sidecar, optional readarr pair)
+   - `src/stacks/media-tools.ts` - Media management tools (seerr, bazarr, recyclarr)
+   - `src/stacks/transcoding.ts` - Transcoding services (tdarr, tdarr-node)
+   - `src/stacks/monitoring.ts` - Plex monitoring (tracearr, tracearr-db, tracearr-redis)
+
+   If you want to enable the optional readarr pair, set `ENABLE_READARR=true` in `.env`; disable a
+   whole stack with its `ENABLE_*` flag (for example `ENABLE_TRANSCODING=false`). Preview any
+   change first with `pnpm alchemy plan`.
+
+7. Back up `.env` and the `.alchemy/` directory (Alchemy's state store, created by the first
+   deploy). Losing `.alchemy/` does not lose data — the containers keep running — but Alchemy
+   forgets what it owns and you would have to re-adopt resources.
 
 That's it! Your containers are now up and you can continue to set up the settings in them. Please
 take a look at [important notes](#important-notes) before you continue.
 
-## Update Docker Compose Containers
+Day-2 operations are unchanged from the Compose days: container names are identical, so
+`docker logs -f sonarr`, `docker exec recyclarr recyclarr sync` and `docker restart gluetun`
+all keep working. Alchemy also offers `pnpm alchemy logs` and `pnpm alchemy plan`.
+
+## Update containers
 
 To update your containers to the latest images:
 
-> If you want to import Tautulli history, complete and verify that import before running
-> `docker compose up -d --remove-orphans` below.
+> If you want to import Tautulli history, complete and verify that import before updating below.
 
-1. Pull latest images:
-
-   ```bash
-   docker compose pull
-   ```
-
-2. Then restart containers:
+1. Pull latest images and restart the containers whose image changed, in one command:
 
    ```bash
-   docker compose up -d --remove-orphans
+   PULL_IMAGES=true pnpm alchemy deploy
    ```
 
-3. Optionally, remove obsolete images:
+   Plain `pnpm alchemy deploy` never pulls: deploys reuse exactly the image versions the engine
+   already has, so updates are always deliberate (the frozen-versions rule from
+   [ADR-009](docs/adr/ADR-009-adopt-alchemy-as-deployment-tool.md)).
+
+2. Optionally, remove obsolete images:
 
 ```bash
 docker image prune
@@ -125,9 +140,10 @@ This stack includes the following services:
 
 - **tracearr** (Plex Monitoring)
   - Port: 3000 by default (`TRACEARR_PORT`); open `http://<server-ip>:3000`.
-  - Persistent data is stored in Compose-prefixed named volumes (`tracearr_backups`,
-    `tracearr_db`, and `tracearr_redis`). `tracearr-db` and `tracearr-redis` are private services
-    with no host ports.
+  - Persistent data is stored in the named volumes `ezarr_tracearr_backups`, `ezarr_tracearr_db`
+    and `ezarr_tracearr_redis` (adopted from the old Compose project by the Alchemy stack, and
+    retained so `alchemy destroy` can never delete them). The database and Redis run as
+    `ezarr-tracearr-db` and `ezarr-tracearr-redis`, private services with no host ports.
 
 - **seerr** (Media Requests)
   - Port: 5055
@@ -193,12 +209,12 @@ This stack includes the following services:
 
 ### Commented Out Services
 
-The following services are available but are commented out by default in `stacks/arr/compose.yml`:
+The following services are available but disabled by default:
 
 - **readarr-ebooks** (Books - Ebooks instance)
 - **readarr-audiobooks** (Books - Audiobooks instance)
 
-To enable any of these services, uncomment their configuration in `stacks/arr/compose.yml`.
+To enable them, set `ENABLE_READARR=true` in `.env` and run `pnpm alchemy deploy`.
 
 ## Tracearr and Tautulli migration
 

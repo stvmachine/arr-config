@@ -1,3 +1,11 @@
+# Secrets and local state — keep with your backups, never commit
 .env
+.alchemy/
+
+# Node
+node_modules/
+
+# Miscellaneous
 *.ini
-__pycache__.opencode/images/
+__pycache__/
+.opencode/images/

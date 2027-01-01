@@ -14,17 +14,65 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Prepare environment file
         run: |
           cp .env.sample .env
-          for key in TRACEARR_DB_PASSWORD TRACEARR_JWT_SECRET TRACEARR_COOKIE_SECRET; do
+          for key in TRACEARR_DB_PASSWORD TRACEARR_JWT_SECRET TRACEARR_COOKIE_SECRET GLUETUN_API_KEY; do
             printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> .env
           done
+          # Placeholder VPN credentials: every container must be created and
+          # start on the ephemeral runner engine, but the tunnel itself never
+          # comes up, so the health-gated starts are disabled for this smoke
+          # deploy (the same reason the old Compose workflow never gated on
+          # gluetun's healthcheck here).
+          printf '%s\n' \
+            "VPN_ENDPOINT_IP=203.0.113.1" \
+            "VPN_ENDPOINT_PORT=51820" \
+            "WIREGUARD_PUBLIC_KEY=ci-placeholder-public-key=" \
+            "WIREGUARD_PRIVATE_KEY=ci-placeholder-private-key=" \
+            "WIREGUARD_ADDRESSES=10.2.0.2/32" \
+            "WAIT_FOR_HEALTHY=false" >> .env
 
-      - name: Run setup.sh
-        run: ./setup.sh
+      - uses: pnpm/action-setup@v4
 
-      - name: Run docker compose
-        run: docker compose up -d
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Deploy the stack
+        run: pnpm alchemy deploy --yes
+
+      - name: Assert containers are up
+        run: |
+          # Every container must exist; with placeholder VPN credentials the
+          # gluetun/qbittorrent/watchdog trio may crash-loop, so only the
+          # other sixteen are required to be running.
+          missing=0
+          for name in audiobookshelf bazarr ersatztv ersatztv-hdhr \
+                      ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
+                      gluetun gluetun-qbt-watchdog prowlarr qbittorrent \
+                      radarr recyclarr seerr sonarr \
+                      tailscale-audiobookshelf tailscale-ersatztv \
+                      tdarr tdarr-node; do
+            if ! docker ps -a --format '{{.Names}}' | grep -qx "$name"; then
+              echo "MISSING: $name"; missing=1
+            fi
+          done
+          for name in audiobookshelf bazarr ersatztv ersatztv-hdhr \
+                      ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
+                      prowlarr radarr recyclarr seerr sonarr \
+                      tailscale-audiobookshelf tailscale-ersatztv \
+                      tdarr tdarr-node; do
+            if ! docker ps --filter status=running --format '{{.Names}}' | grep -qx "$name"; then
+              echo "NOT RUNNING: $name"; missing=1
+            fi
+          done
+          exit $missing
