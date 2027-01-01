@@ -23,9 +23,6 @@ export interface MonitoringDeps {
  */
 export const deployMonitoring = ({ config }: MonitoringDeps) =>
 	Effect.gen(function* () {
-		// Renamed physically with the project (was ezarr_tracearr-network).
-		// The tracearr containers moved with their rename, so the old network
-		// was empty and alchemy removed it in the same migration.
 		const network = yield* Docker.Network("monitoring-network", {
 			name: "estebarr_tracearr-network",
 		}).pipe(adopt(true));

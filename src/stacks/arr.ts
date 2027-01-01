@@ -7,7 +7,6 @@ import { image, lsioEnv } from "../lib/docker.ts";
 
 export interface ArrDeps {
 	config: StackConfig;
-	/** Shared bridge network name (the Compose project's `ezarr_default`). */
 	network: Input<string>;
 }
 

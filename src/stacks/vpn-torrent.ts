@@ -8,7 +8,6 @@ import { image, lsioEnv, WaitForHealthy } from "../lib/docker.ts";
 
 export interface VpnTorrentDeps {
 	config: StackConfig;
-	/** Shared bridge network name (the Compose project's `ezarr_default`). */
 	network: Input<string>;
 }
 
