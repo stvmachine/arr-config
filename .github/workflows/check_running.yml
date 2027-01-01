@@ -72,25 +72,54 @@ jobs:
         run: |
           # Every container must exist; with placeholder VPN credentials the
           # gluetun/qbittorrent/watchdog trio may crash-loop, so only the
-          # other sixteen are required to be running.
-          missing=0
-          for name in audiobookshelf bazarr ersatztv ersatztv-hdhr \
-                      ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
-                      gluetun gluetun-qbt-watchdog prowlarr qbittorrent \
-                      radarr recyclarr seerr sonarr \
-                      tailscale-audiobookshelf tailscale-ersatztv \
-                      tdarr tdarr-node; do
-            if ! docker ps -a --format '{{.Names}}' | grep -qx "$name"; then
-              echo "MISSING: $name"; missing=1
+          # other sixteen are required to be running. First boots can take a
+          # while (DB migrations, slider seeding) or crash once and restart,
+          # so poll for up to four minutes before failing — and on failure,
+          # dump the status and recent logs of every offender.
+          expected="audiobookshelf bazarr ersatztv ersatztv-hdhr \
+                    ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
+                    gluetun gluetun-qbt-watchdog prowlarr qbittorrent \
+                    radarr recyclarr seerr sonarr \
+                    tailscale-audiobookshelf tailscale-ersatztv \
+                    tdarr tdarr-node"
+          required_running="audiobookshelf bazarr ersatztv ersatztv-hdhr \
+                    ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
+                    prowlarr radarr recyclarr seerr sonarr \
+                    tailscale-audiobookshelf tailscale-ersatztv \
+                    tdarr tdarr-node"
+
+          check() {
+            local failures=""
+            for name in $expected; do
+              if ! docker ps -a --format '{{.Names}}' | grep -qx "$name"; then
+                failures="$failures missing:$name"
+              fi
+            done
+            for name in $required_running; do
+              if ! docker ps --filter status=running --format '{{.Names}}' | grep -qx "$name"; then
+                failures="$failures not-running:$name"
+              fi
+            done
+            echo "$failures"
+          }
+
+          deadline=$((SECONDS + 240))
+          while :; do
+            failures=$(check)
+            if [ -z "$failures" ]; then
+              echo "All containers up."
+              exit 0
             fi
-          done
-          for name in audiobookshelf bazarr ersatztv ersatztv-hdhr \
-                      ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
-                      prowlarr radarr recyclarr seerr sonarr \
-                      tailscale-audiobookshelf tailscale-ersatztv \
-                      tdarr tdarr-node; do
-            if ! docker ps --filter status=running --format '{{.Names}}' | grep -qx "$name"; then
-              echo "NOT RUNNING: $name"; missing=1
+            if [ $SECONDS -ge $deadline ]; then
+              echo "Containers still failing after 240s: $failures"
+              docker ps -a --format 'table {{.Names}}\t{{.Status}}'
+              for name in $failures; do
+                container="${name#*:}"
+                echo "--- docker logs (last 15) $container ---"
+                docker logs --tail 15 "$container" 2>&1 || true
+              done
+              exit 1
             fi
+            echo "waiting for: $failures"
+            sleep 15
           done
-          exit $missing
