@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   funnel ingress). The sudo script `scripts/add-estebarr-hosts.sh` remains the
   repair tool; set `CHECK_HOSTS_PINS=false` to skip (CI does).
 
+### Fixed
+
+- Seerr now runs as the `PUID_SEERR` user via Docker's native `user` setting.
+  Seerr's image is rootless by design and ignores `PUID`/`PGID` environment
+  variables, running as uid 1000 (`node`) instead — on native Linux a fresh
+  engine crash-loops it with `EACCES` on `mkdir /app/config/logs` unless the
+  config directory's ownership matches the runtime user (CI caught this when
+  upstream's `latest` turned strict). Docker Desktop maps bind-mount
+  ownership loosely, so the real deployment was never affected; the fix also
+  pins the runtime user against future image changes.
+
 ### Changed
 
 - Renamed the project from Ezarr to Estebarr: package identity, Alchemy stack

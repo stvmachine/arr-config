@@ -29,8 +29,18 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
       restart: "unless-stopped",
       labels: { "estebarr.managed": "true" },
       init: true,
+      // Seerr's image is rootless by design: it ignores PUID/PGID env vars
+      // and runs as the image's `node` user (uid 1000) unless Docker's
+      // native --user is set (see their "Why Seerr Doesn't Support
+      // PUID/PGID" post). Run it explicitly as the PUID_SEERR user so the
+      // bind-mounted /config/seerr-config ownership matches on every
+      // platform — on native Linux a mismatch crash-loops with EACCES on
+      // mkdir /app/config/logs — and so image updates can't silently change
+      // the runtime user. Docker Desktop (macOS) maps bind ownership
+      // loosely, which is why this never surfaced locally.
+      user: `${config.puid.seerr}:${config.pgid}`,
       networks: [{ name: network, aliases: ["seerr"] }],
-      environment: lsioEnv(config, config.puid.seerr, { UMASK: "002" }),
+      environment: { TZ: config.timezone },
       volumes: [{ hostPath: "/config/seerr-config", containerPath: "/app/config" }],
       ports: [{ external: 5055, internal: 5055 }],
       start: true,
