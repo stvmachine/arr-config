@@ -62,23 +62,8 @@ export default Stack(
 		if (config.enable.transcoding) {
 			yield* deployTranscoding({ config });
 		}
-		const monitoring = config.enable.monitoring
-			? yield* deployMonitoring({ config })
-			: undefined;
-
-		return {
-			urls: {
-				qbittorrent: "http://<server-ip>:8080",
-				sonarr: "http://<server-ip>:8989",
-				radarr: "http://<server-ip>:7878",
-				prowlarr: "http://<server-ip>:9696",
-				seerr: "http://<server-ip>:5055",
-				bazarr: "http://<server-ip>:6767",
-				tdarr: "http://<server-ip>:8265",
-				ersatztv: "http://<server-ip>:8409",
-				audiobookshelf: "http://<server-ip>:13378",
-				tracearr: monitoring ? `http://<server-ip>:${monitoring.tracearrPort}` : undefined,
-			},
-		};
+		if (config.enable.monitoring) {
+			yield* deployMonitoring({ config });
+		}
 	}),
 );
