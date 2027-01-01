@@ -4,11 +4,11 @@ import * as RemovalPolicy from "alchemy/RemovalPolicy";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-import type { StackConfig } from "../config.ts";
+import type { ArrConfig } from "../config.ts";
 import { image, WaitForHealthy } from "../lib/docker.ts";
 
 export interface MonitoringDeps {
-  config: StackConfig;
+  config: ArrConfig;
 }
 
 /**

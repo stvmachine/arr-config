@@ -27,7 +27,7 @@ const int = (name: string, fallback: number) =>
 const flag = (name: string, fallback: boolean) =>
   Config.Boolean(name).pipe(Config.withDefault(fallback));
 
-export const StackConfig = Effect.gen(function* () {
+export const ArrConfig = Effect.gen(function* () {
   return {
     /**
      * Pull images on every deploy (the `docker compose pull` equivalent).
@@ -123,4 +123,4 @@ export const StackConfig = Effect.gen(function* () {
   };
 });
 
-export type StackConfig = Effect.Success<typeof StackConfig>;
+export type ArrConfig = Effect.Success<typeof ArrConfig>;
