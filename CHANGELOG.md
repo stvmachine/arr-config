@@ -35,9 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   containers were recreated once to move their `alchemy::stack` ownership
   labels to the new stack name (a rename without it leaves every future
   container change failing with `OwnedBySomeoneElse`); no data moved — all
-  state lives in bind mounts and the adopted volumes. Physical Docker names
-  deliberately keep their history — the `ezarr_tracearr_*` volumes, the
-  `ezarr_default` network, and the `ezarr-tracearr*` containers.
+  state lives in bind mounts and the adopted volumes. The bridge networks
+  were renamed physically too (`ezarr_default` → `estebarr_default`,
+  `ezarr_tracearr-network` → `estebarr_tracearr-network`; alchemy reconnects
+  every managed container) and the tracearr containers follow the project
+  name (`estebarr-tracearr{,-db,-redis}`). The `ezarr_tracearr_*` volumes
+  cannot be renamed without moving data, so they keep the old name on
+  purpose.
 - **BREAKING**: Replaced Docker Compose with [Alchemy](https://alchemy.run) as
   the deployment tool (see
   `docs/adr/ADR-009-adopt-alchemy-as-deployment-tool.md`).

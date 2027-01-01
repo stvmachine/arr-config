@@ -25,7 +25,13 @@ export const deployVpnTorrent = ({ config, network }: VpnTorrentDeps) =>
       name: "gluetun",
       image: yield* image(config, "gluetun-image", "ghcr.io/qdm12/gluetun", "v3"),
       restart: "unless-stopped",
-      labels: { "estebarr.managed": "true" },
+      labels: {
+        "estebarr.managed": "true",
+        // One-time marker: gluetun was recreated to move it onto
+        // estebarr_default — a running gluetun netns refuses Docker's
+        // in-place gateway update ("network is unreachable").
+        "estebarr.network-migration": "2027-01-01",
+      },
       capAdd: ["NET_ADMIN"],
       networks: [{ name: network, aliases: ["gluetun"] }],
       ports: [{ external: 8080, internal: 8080 }],
@@ -86,7 +92,7 @@ export const deployVpnTorrent = ({ config, network }: VpnTorrentDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
-      labels: { "estebarr.managed": "true" },
+      labels: { "estebarr.managed": "true", "estebarr.network-migration": "2027-01-01" },
       networkMode: { container: gluetunNamespace },
       environment: lsioEnv(config, config.puid.qbittorrent, {
         UMASK: "002",
@@ -112,7 +118,7 @@ export const deployVpnTorrent = ({ config, network }: VpnTorrentDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
-      labels: { "estebarr.managed": "true" },
+      labels: { "estebarr.managed": "true", "estebarr.network-migration": "2027-01-01" },
       networks: [{ name: network }],
       volumes: [
         { hostPath: "/var/run/docker.sock", containerPath: "/var/run/docker.sock" },

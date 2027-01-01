@@ -142,8 +142,9 @@ This stack includes the following services:
   - Port: 3000 by default (`TRACEARR_PORT`); open `http://<server-ip>:3000`.
   - Persistent data is stored in the named volumes `ezarr_tracearr_backups`, `ezarr_tracearr_db`
     and `ezarr_tracearr_redis` (adopted from the old Compose project by the Alchemy stack, and
-    retained so `alchemy destroy` can never delete them). The database and Redis run as
-    `ezarr-tracearr-db` and `ezarr-tracearr-redis`, private services with no host ports.
+    retained so `alchemy destroy` can never delete them — volume names cannot be renamed
+    without moving data, so they keep the project's old name). The database and Redis run as
+    `estebarr-tracearr-db` and `estebarr-tracearr-redis`, private services with no host ports.
 
 - **seerr** (Media Requests)
   - Port: 5055

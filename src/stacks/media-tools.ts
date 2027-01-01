@@ -27,7 +27,7 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
-      labels: { "estebarr.managed": "true" },
+      labels: { "estebarr.managed": "true", "estebarr.network-migration": "2027-01-01" },
       init: true,
       // Seerr's image is rootless by design: it ignores PUID/PGID env vars
       // and runs as the image's `node` user (uid 1000) unless Docker's
@@ -50,7 +50,7 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
       name: "bazarr",
       image: yield* image(config, "bazarr-image", "lscr.io/linuxserver/bazarr", "latest"),
       restart: "unless-stopped",
-      labels: { "estebarr.managed": "true" },
+      labels: { "estebarr.managed": "true", "estebarr.network-migration": "2027-01-01" },
       networks: [{ name: network, aliases: ["bazarr"] }],
       // TODO (carried over from Compose): DOCKER_MODS=
       // wayller/bazarr-mod-subsync:latest enables subsync for better
@@ -73,7 +73,7 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
         "8",
       ),
       restart: "unless-stopped",
-      labels: { "estebarr.managed": "true" },
+      labels: { "estebarr.managed": "true", "estebarr.network-migration": "2027-01-01" },
       networks: [{ name: network, aliases: ["recyclarr"] }],
       entrypoint: "/bin/sh",
       command: ["-c", "while true; do sleep 3600; done"],

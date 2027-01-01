@@ -41,13 +41,13 @@ export default Stack(
       });
     }
 
-    // Shared bridge network. The physical name keeps the name Docker
-    // Compose created it under: renaming a network replaces it, which
-    // disconnects and reconnects every managed container for zero value.
-    // (The logical id migrated from ezarr-network to estebarr-network with
-    // the project rename; the state row carried over, nothing was recreated.)
-    const network = yield* Docker.Network("estebarr-network", {
-      name: "ezarr_default",
+    // Shared bridge network, renamed physically with the project. The old
+    // Compose-era ezarr_default was removed after every container moved:
+    // Docker refuses to remove a network with active endpoints, so the
+    // containers reconnected first (gluetun needed a recreate — a running
+    // gluetun netns refuses Docker's in-place gateway update).
+    const network = yield* Docker.Network("shared-network", {
+      name: "estebarr_default",
     }).pipe(adopt(true));
 
     if (config.enable.vpnTorrent) {

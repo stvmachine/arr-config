@@ -23,10 +23,11 @@ export interface MonitoringDeps {
  */
 export const deployMonitoring = ({ config }: MonitoringDeps) =>
   Effect.gen(function* () {
-    // Adopted for the same reason as the shared network: stateless, and the
-    // cutover deploy should not fail if `docker compose down` left it behind.
-    const network = yield* Docker.Network("tracearr-network", {
-      name: "ezarr_tracearr-network",
+    // Renamed physically with the project (was ezarr_tracearr-network).
+    // The tracearr containers moved with their rename, so the old network
+    // was empty and alchemy removed it in the same migration.
+    const network = yield* Docker.Network("monitoring-network", {
+      name: "estebarr_tracearr-network",
     }).pipe(adopt(true));
 
     const backups = yield* Docker.Volume("tracearr-backups-volume", {
@@ -42,7 +43,7 @@ export const deployMonitoring = ({ config }: MonitoringDeps) =>
     const dbPassword = config.tracearr.dbPassword;
 
     const db = yield* Docker.Container("tracearr-db", {
-      name: "ezarr-tracearr-db",
+      name: "estebarr-tracearr-db",
       image: yield* image(
         config,
         "tracearr-db-image",
@@ -83,7 +84,7 @@ export const deployMonitoring = ({ config }: MonitoringDeps) =>
     });
 
     const redis = yield* Docker.Container("tracearr-redis", {
-      name: "ezarr-tracearr-redis",
+      name: "estebarr-tracearr-redis",
       image: yield* image(config, "tracearr-redis-image", "redis", "8-alpine"),
       restart: "unless-stopped",
       labels: { "estebarr.managed": "true" },
@@ -105,19 +106,19 @@ export const deployMonitoring = ({ config }: MonitoringDeps) =>
     // metadata only — the app never sees them). CI disables the gates.
     const dbHealthy = config.waitForHealthy
       ? yield* WaitForHealthy("wait-tracearr-db-healthy", {
-          name: "ezarr-tracearr-db",
+          name: "estebarr-tracearr-db",
           container: db.id,
         })
       : "ungated";
     const redisHealthy = config.waitForHealthy
       ? yield* WaitForHealthy("wait-tracearr-redis-healthy", {
-          name: "ezarr-tracearr-redis",
+          name: "estebarr-tracearr-redis",
           container: redis.id,
         })
       : "ungated";
 
     yield* Docker.Container("tracearr", {
-      name: "ezarr-tracearr",
+      name: "estebarr-tracearr",
       image: yield* image(
         config,
         "tracearr-image",

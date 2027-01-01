@@ -90,13 +90,13 @@ jobs:
           # so poll for up to four minutes before failing — and on failure,
           # dump the status and recent logs of every offender.
           expected="audiobookshelf bazarr ersatztv ersatztv-hdhr \
-                    ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
+                    estebarr-tracearr estebarr-tracearr-db estebarr-tracearr-redis \
                     gluetun gluetun-qbt-watchdog prowlarr qbittorrent \
                     radarr recyclarr seerr sonarr \
                     tailscale-audiobookshelf tailscale-ersatztv \
                     tdarr tdarr-node"
           required_running="audiobookshelf bazarr ersatztv ersatztv-hdhr \
-                    ezarr-tracearr ezarr-tracearr-db ezarr-tracearr-redis \
+                    estebarr-tracearr estebarr-tracearr-db estebarr-tracearr-redis \
                     prowlarr radarr recyclarr seerr sonarr \
                     tailscale-audiobookshelf tailscale-ersatztv \
                     tdarr tdarr-node"
