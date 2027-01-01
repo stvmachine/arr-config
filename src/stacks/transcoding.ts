@@ -1,11 +1,11 @@
 import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
 
-import type { EstebarrConfig } from "../config.ts";
+import type { StackConfig } from "../config.ts";
 import { image, lsioEnv } from "../lib/docker.ts";
 
 export interface TranscodingDeps {
-  config: EstebarrConfig;
+  config: StackConfig;
 }
 
 /**

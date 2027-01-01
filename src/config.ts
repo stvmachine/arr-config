@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
 /**
- * Estebarr configuration, read from the environment at deploy time.
+ * Stack configuration, read from the environment at deploy time.
  *
  * Alchemy's default secret provider loads the shell environment plus the
  * `.env` file next to `alchemy.run.ts`, so the existing Compose `.env` keeps
@@ -27,7 +27,7 @@ const int = (name: string, fallback: number) =>
 const flag = (name: string, fallback: boolean) =>
   Config.Boolean(name).pipe(Config.withDefault(fallback));
 
-export const EstebarrConfig = Effect.gen(function* () {
+export const StackConfig = Effect.gen(function* () {
   return {
     /**
      * Pull images on every deploy (the `docker compose pull` equivalent).
@@ -123,4 +123,4 @@ export const EstebarrConfig = Effect.gen(function* () {
   };
 });
 
-export type EstebarrConfig = Effect.Success<typeof EstebarrConfig>;
+export type StackConfig = Effect.Success<typeof StackConfig>;

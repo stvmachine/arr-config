@@ -3,11 +3,11 @@ import type { Input } from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-import type { EstebarrConfig } from "../config.ts";
+import type { StackConfig } from "../config.ts";
 import { image, lsioEnv, WaitForHealthy } from "../lib/docker.ts";
 
 export interface VpnTorrentDeps {
-  config: EstebarrConfig;
+  config: StackConfig;
   /** Shared bridge network name (the Compose project's `ezarr_default`). */
   network: Input<string>;
 }

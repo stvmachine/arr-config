@@ -5,7 +5,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import type { EstebarrConfig } from "../config.ts";
+import type { StackConfig } from "../config.ts";
 
 /** Raised when a dependency never reports a healthy Docker healthcheck in time. */
 export class HealthTimeoutError extends Data.TaggedError("HealthTimeoutError")<{
@@ -94,7 +94,7 @@ export const WaitForHealthy = Action(
  * the extras per service exactly as the Compose file did.
  */
 export const lsioEnv = (
-  config: EstebarrConfig,
+  config: StackConfig,
   puid: number,
   extra: Record<string, string> = {},
 ): Record<string, string> => ({
@@ -111,7 +111,7 @@ export const lsioEnv = (
  * image changed — the `docker compose pull && docker compose up -d` flow.
  */
 export const image = (
-  config: EstebarrConfig,
+  config: StackConfig,
   id: string,
   name: string,
   tag: string,

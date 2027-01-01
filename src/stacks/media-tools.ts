@@ -2,11 +2,11 @@ import * as Docker from "@alchemy.run/docker";
 import type { Input } from "alchemy";
 import * as Effect from "effect/Effect";
 
-import type { EstebarrConfig } from "../config.ts";
+import type { StackConfig } from "../config.ts";
 import { image, lsioEnv } from "../lib/docker.ts";
 
 export interface MediaToolsDeps {
-  config: EstebarrConfig;
+  config: StackConfig;
   /** Shared bridge network name (the Compose project's `ezarr_default`). */
   network: Input<string>;
 }

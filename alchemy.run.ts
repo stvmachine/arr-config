@@ -3,7 +3,7 @@ import { adopt } from "alchemy/AdoptPolicy";
 import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
 
-import { EstebarrConfig } from "./src/config.ts";
+import { StackConfig } from "./src/config.ts";
 import { CheckHostPins } from "./src/lib/host-pins.ts";
 import { deployArr } from "./src/stacks/arr.ts";
 import { deployMediaTools } from "./src/stacks/media-tools.ts";
@@ -29,7 +29,7 @@ export default Stack(
     state: localState(),
   },
   Effect.gen(function* () {
-    const config = yield* EstebarrConfig;
+    const config = yield* StackConfig;
 
     // Host-level sanity check (warning only): the /etc/hosts ErsatzTV pins
     // that native Plex depends on (ADR-007/008). The timestamp input makes
