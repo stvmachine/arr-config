@@ -1,4 +1,4 @@
-import { localState, renamedFrom, Stack } from "alchemy";
+import { localState, Stack } from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
 import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
@@ -41,14 +41,14 @@ export default Stack(
       });
     }
 
-    // Shared bridge network, same physical name the Compose project used,
-    // adopted so the cutover deploy succeeds even if `docker compose down`
-    // leaves the network behind (an external container attached to it).
-    // Renamed from the ezarr-network logical id with the estebarr rename;
-    // the physical name (ezarr_default) deliberately keeps its history.
+    // Shared bridge network. The physical name keeps the name Docker
+    // Compose created it under: renaming a network replaces it, which
+    // disconnects and reconnects every managed container for zero value.
+    // (The logical id migrated from ezarr-network to estebarr-network with
+    // the project rename; the state row carried over, nothing was recreated.)
     const network = yield* Docker.Network("estebarr-network", {
       name: "ezarr_default",
-    }).pipe(adopt(true), renamedFrom("ezarr-network"));
+    }).pipe(adopt(true));
 
     if (config.enable.vpnTorrent) {
       yield* deployVpnTorrent({ config, network: network.name });
