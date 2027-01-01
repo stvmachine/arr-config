@@ -2,11 +2,11 @@ import * as Docker from "@alchemy.run/docker";
 import type { Input } from "alchemy";
 import * as Effect from "effect/Effect";
 
-import type { EzarrConfig } from "../config.ts";
+import type { EstebarrConfig } from "../config.ts";
 import { image, lsioEnv } from "../lib/docker.ts";
 
 export interface ArrDeps {
-  config: EzarrConfig;
+  config: EstebarrConfig;
   /** Shared bridge network name (the Compose project's `ezarr_default`). */
   network: Input<string>;
 }
@@ -27,6 +27,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
       name: "sonarr",
       image: yield* image(config, "sonarr-image", "lscr.io/linuxserver/sonarr", "latest"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network, aliases: ["sonarr"] }],
       sysctls,
       environment: lsioEnv(config, config.puid.sonarr, { UMASK: "002" }),
@@ -42,6 +43,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
       name: "radarr",
       image: yield* image(config, "radarr-image", "lscr.io/linuxserver/radarr", "latest"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network, aliases: ["radarr"] }],
       sysctls,
       environment: lsioEnv(config, config.puid.radarr, { UMASK: "002" }),
@@ -57,6 +59,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
       name: "prowlarr",
       image: yield* image(config, "prowlarr-image", "lscr.io/linuxserver/prowlarr", "latest"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network, aliases: ["prowlarr"] }],
       sysctls,
       environment: lsioEnv(config, config.puid.prowlarr, { UMASK: "002" }),
@@ -76,6 +79,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       capAdd: ["NET_ADMIN", "SYS_MODULE"],
       networks: [{ name: network }],
       ports: [{ external: 8409, internal: 8409 }],
@@ -102,6 +106,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
       name: "ersatztv",
       image: yield* image(config, "ersatztv-image", "ersatztv/legacy", "latest"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networkMode: { container: tailscaleErsatztv.id },
       environment: lsioEnv(config, config.puid.ersatztv),
       // RAM scratch for transcode files (official compose sample does this).
@@ -125,6 +130,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
       name: "ersatztv-hdhr",
       image: yield* image(config, "nginx-image", "nginx", "alpine"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networkMode: { container: tailscaleErsatztv.id },
       volumes: [
         {
@@ -146,6 +152,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       capAdd: ["NET_ADMIN", "SYS_MODULE"],
       networks: [{ name: network }],
       ports: [{ external: 13378, internal: 80 }],
@@ -175,6 +182,7 @@ export const deployArr = ({ config, network }: ArrDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networkMode: { container: tailscaleAudiobookshelf.id },
       environment: lsioEnv(config, config.puid.audiobookshelf),
       volumes: [

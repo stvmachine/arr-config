@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ezarr media stack: /etc/hosts pins for Plex + ErsatzTV.
+# Estebarr media stack: /etc/hosts pins for Plex + ErsatzTV.
 # Re-run any time; existing lines are skipped (idempotent). Needs sudo.
 #
 # - FQDN pin (ADR-007): Plex 1.43.5+ refuses to proxy XMLTV artwork that

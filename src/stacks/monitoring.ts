@@ -4,11 +4,11 @@ import * as RemovalPolicy from "alchemy/RemovalPolicy";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-import type { EzarrConfig } from "../config.ts";
+import type { EstebarrConfig } from "../config.ts";
 import { image, WaitForHealthy } from "../lib/docker.ts";
 
 export interface MonitoringDeps {
-  config: EzarrConfig;
+  config: EstebarrConfig;
 }
 
 /**
@@ -50,6 +50,7 @@ export const deployMonitoring = ({ config }: MonitoringDeps) =>
         "pg18.4-ts2.29.1",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network.name, aliases: ["tracearr-db"] }],
       command: [
         "postgres",
@@ -85,6 +86,7 @@ export const deployMonitoring = ({ config }: MonitoringDeps) =>
       name: "ezarr-tracearr-redis",
       image: yield* image(config, "tracearr-redis-image", "redis", "8-alpine"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network.name, aliases: ["tracearr-redis"] }],
       command: ["redis-server", "--appendonly", "yes"],
       volumes: [{ hostPath: redisData.name, containerPath: "/data" }],
@@ -125,8 +127,9 @@ export const deployMonitoring = ({ config }: MonitoringDeps) =>
       restart: "unless-stopped",
       networks: [{ name: network.name, aliases: ["tracearr"] }],
       labels: {
-        "ezarr.healthy-gate.db": dbHealthy,
-        "ezarr.healthy-gate.redis": redisHealthy,
+        "estebarr.managed": "true",
+        "estebarr.healthy-gate.db": dbHealthy,
+        "estebarr.healthy-gate.redis": redisHealthy,
       },
       ports: [{ external: config.tracearr.port, internal: 3000 }],
       volumes: [{ hostPath: backups.name, containerPath: "/data/backup" }],

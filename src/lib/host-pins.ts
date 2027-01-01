@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 /**
- * The /etc/hosts pins that scripts/add-ezarr-hosts.sh maintains on the Plex
+ * The /etc/hosts pins that scripts/add-estebarr-hosts.sh maintains on the Plex
  * host, for native Plex (not for anything in this stack):
  *
  * - Funnel ingress pin (ADR-007): Plex 1.43.5+ refuses to proxy XMLTV artwork
@@ -86,7 +86,7 @@ export const CheckHostPins = Action(
         .filter(isIPv4);
       if (pinnedIps.length === 0) {
         yield* Effect.logWarning(
-          `[check-ersatztv-host-pins] /etc/hosts has no pin for ${FUNNEL_FQDN} — Plex Live TV artwork will be black (ADR-007). Run scripts/add-ezarr-hosts.sh`,
+          `[check-ersatztv-host-pins] /etc/hosts has no pin for ${FUNNEL_FQDN} — Plex Live TV artwork will be black (ADR-007). Run scripts/add-estebarr-hosts.sh`,
         );
       } else {
         const ingressOption = yield* digFunnelIngress();
@@ -96,7 +96,7 @@ export const CheckHostPins = Action(
           );
         } else if (!ingressOption.value.some((ip) => pinnedIps.includes(ip))) {
           yield* Effect.logWarning(
-            `[check-ersatztv-host-pins] /etc/hosts pins ${FUNNEL_FQDN} to ${pinnedIps.join(", ")}, but the current funnel ingress is ${ingressOption.value.join(", ")} — Tailscale rotated the ingress and Live TV artwork is likely black (ADR-007). Run scripts/add-ezarr-hosts.sh`,
+            `[check-ersatztv-host-pins] /etc/hosts pins ${FUNNEL_FQDN} to ${pinnedIps.join(", ")}, but the current funnel ingress is ${ingressOption.value.join(", ")} — Tailscale rotated the ingress and Live TV artwork is likely black (ADR-007). Run scripts/add-estebarr-hosts.sh`,
           );
         } else {
           yield* Effect.log(
@@ -113,7 +113,7 @@ export const CheckHostPins = Action(
       );
       if (!barePinned) {
         yield* Effect.logWarning(
-          `[check-ersatztv-host-pins] /etc/hosts has no ${TAILNET_IP} ${BARE_NAME} pin — Plex HDTC tunes will fail with "Could not tune channel" (ADR-008). Run scripts/add-ezarr-hosts.sh`,
+          `[check-ersatztv-host-pins] /etc/hosts has no ${TAILNET_IP} ${BARE_NAME} pin — Plex HDTC tunes will fail with "Could not tune channel" (ADR-008). Run scripts/add-estebarr-hosts.sh`,
         );
       } else {
         yield* Effect.log(

@@ -3,11 +3,11 @@ import type { Input } from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-import type { EzarrConfig } from "../config.ts";
+import type { EstebarrConfig } from "../config.ts";
 import { image, lsioEnv, WaitForHealthy } from "../lib/docker.ts";
 
 export interface VpnTorrentDeps {
-  config: EzarrConfig;
+  config: EstebarrConfig;
   /** Shared bridge network name (the Compose project's `ezarr_default`). */
   network: Input<string>;
 }
@@ -25,6 +25,7 @@ export const deployVpnTorrent = ({ config, network }: VpnTorrentDeps) =>
       name: "gluetun",
       image: yield* image(config, "gluetun-image", "ghcr.io/qdm12/gluetun", "v3"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       capAdd: ["NET_ADMIN"],
       networks: [{ name: network, aliases: ["gluetun"] }],
       ports: [{ external: 8080, internal: 8080 }],
@@ -85,6 +86,7 @@ export const deployVpnTorrent = ({ config, network }: VpnTorrentDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networkMode: { container: gluetunNamespace },
       environment: lsioEnv(config, config.puid.qbittorrent, {
         UMASK: "002",
@@ -110,6 +112,7 @@ export const deployVpnTorrent = ({ config, network }: VpnTorrentDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network }],
       volumes: [
         { hostPath: "/var/run/docker.sock", containerPath: "/var/run/docker.sock" },

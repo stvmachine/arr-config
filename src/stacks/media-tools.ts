@@ -2,11 +2,11 @@ import * as Docker from "@alchemy.run/docker";
 import type { Input } from "alchemy";
 import * as Effect from "effect/Effect";
 
-import type { EzarrConfig } from "../config.ts";
+import type { EstebarrConfig } from "../config.ts";
 import { image, lsioEnv } from "../lib/docker.ts";
 
 export interface MediaToolsDeps {
-  config: EzarrConfig;
+  config: EstebarrConfig;
   /** Shared bridge network name (the Compose project's `ezarr_default`). */
   network: Input<string>;
 }
@@ -27,6 +27,7 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       init: true,
       networks: [{ name: network, aliases: ["seerr"] }],
       environment: lsioEnv(config, config.puid.seerr, { UMASK: "002" }),
@@ -39,6 +40,7 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
       name: "bazarr",
       image: yield* image(config, "bazarr-image", "lscr.io/linuxserver/bazarr", "latest"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network, aliases: ["bazarr"] }],
       // TODO (carried over from Compose): DOCKER_MODS=
       // wayller/bazarr-mod-subsync:latest enables subsync for better
@@ -61,6 +63,7 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
         "8",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networks: [{ name: network, aliases: ["recyclarr"] }],
       entrypoint: "/bin/sh",
       command: ["-c", "while true; do sleep 3600; done"],

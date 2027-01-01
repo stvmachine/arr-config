@@ -12,11 +12,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deploy-time verification of the `/etc/hosts` ErsatzTV pins (ADR-007 funnel
   ingress, ADR-008 bare-name tailnet pin): `src/lib/host-pins.ts` warns —
   never fails — when the pins are missing or stale (Tailscale rotated the
-  funnel ingress). The sudo script `scripts/add-ezarr-hosts.sh` remains the
+  funnel ingress). The sudo script `scripts/add-estebarr-hosts.sh` remains the
   repair tool; set `CHECK_HOSTS_PINS=false` to skip (CI does).
 
 ### Changed
 
+- Renamed the project from Ezarr to Estebarr: package identity, Alchemy stack
+  name (state directory migrated from `.alchemy/state/ezarr`), the
+  `/etc/hosts` pin script (`scripts/add-estebarr-hosts.sh`, was
+  `add-ezarr-hosts.sh`), and the healthy-gate container labels. All
+  containers were recreated once to move their `alchemy::stack` ownership
+  labels to the new stack name (a rename without it leaves every future
+  container change failing with `OwnedBySomeoneElse`); no data moved — all
+  state lives in bind mounts and the adopted volumes. Physical Docker names
+  deliberately keep their history — the `ezarr_tracearr_*` volumes, the
+  `ezarr_default` network, and the `ezarr-tracearr*` containers.
 - **BREAKING**: Replaced Docker Compose with [Alchemy](https://alchemy.run) as
   the deployment tool (see
   `docs/adr/ADR-009-adopt-alchemy-as-deployment-tool.md`).

@@ -1,9 +1,9 @@
 {
-  "name": "ezarr",
+  "name": "estebarr",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Ezarr media stack, deployed with Alchemy (alchemy.run)",
+  "description": "Estebarr media stack, deployed with Alchemy (alchemy.run)",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
     "deploy": "alchemy deploy",

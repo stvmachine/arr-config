@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
 /**
- * Ezarr configuration, read from the environment at deploy time.
+ * Estebarr configuration, read from the environment at deploy time.
  *
  * Alchemy's default secret provider loads the shell environment plus the
  * `.env` file next to `alchemy.run.ts`, so the existing Compose `.env` keeps
@@ -27,7 +27,7 @@ const int = (name: string, fallback: number) =>
 const flag = (name: string, fallback: boolean) =>
   Config.Boolean(name).pipe(Config.withDefault(fallback));
 
-export const EzarrConfig = Effect.gen(function* () {
+export const EstebarrConfig = Effect.gen(function* () {
   return {
     /**
      * Pull images on every deploy (the `docker compose pull` equivalent).
@@ -48,7 +48,7 @@ export const EzarrConfig = Effect.gen(function* () {
      * Verify the /etc/hosts ErsatzTV pins (ADR-007 funnel ingress, ADR-008
      * bare-name tailnet pin) at deploy time and warn when they are missing
      * or stale. The pins live on the Plex host and are repaired with
-     * scripts/add-ezarr-hosts.sh. CI sets this to false.
+     * scripts/add-estebarr-hosts.sh. CI sets this to false.
      */
     checkHostsPins: yield* flag("CHECK_HOSTS_PINS", true),
 
@@ -123,4 +123,4 @@ export const EzarrConfig = Effect.gen(function* () {
   };
 });
 
-export type EzarrConfig = Effect.Success<typeof EzarrConfig>;
+export type EstebarrConfig = Effect.Success<typeof EstebarrConfig>;

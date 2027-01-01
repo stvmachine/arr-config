@@ -1,11 +1,11 @@
 import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
 
-import type { EzarrConfig } from "../config.ts";
+import type { EstebarrConfig } from "../config.ts";
 import { image, lsioEnv } from "../lib/docker.ts";
 
 export interface TranscodingDeps {
-  config: EzarrConfig;
+  config: EstebarrConfig;
 }
 
 /**
@@ -20,6 +20,7 @@ export const deployTranscoding = ({ config }: TranscodingDeps) =>
       name: "tdarr",
       image: yield* image(config, "tdarr-image", "ghcr.io/haveagitgat/tdarr", "latest"),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       ports: [
         { external: 8265, internal: 8265 }, // webUI
         { external: 8266, internal: 8266 }, // server
@@ -53,6 +54,7 @@ export const deployTranscoding = ({ config }: TranscodingDeps) =>
         "latest",
       ),
       restart: "unless-stopped",
+      labels: { "estebarr.managed": "true" },
       networkMode: { container: tdarr.id },
       environment: lsioEnv(config, config.puid.tdarrNode, {
         UMASK_SET: "002",

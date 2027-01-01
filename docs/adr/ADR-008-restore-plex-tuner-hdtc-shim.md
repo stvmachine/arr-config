@@ -43,7 +43,7 @@ the tuner hostname stopped resolving to the tailnet.
    unchanged — it gets a long-lived MPEG-TS stream, byte-identical to
    what the real HDTC endpoint would serve.
 2. **Bare-hostname pin on the Mac** (`/etc/hosts`) — applied by
-   `scripts/add-ezarr-hosts.sh` (also re-applies the ADR-007 funnel
+   `scripts/add-estebarr-hosts.sh` (also re-applies the ADR-007 funnel
    pin; idempotent):
 
    ```
@@ -85,7 +85,7 @@ the tuner hostname stopped resolving to the tailnet.
 ### Negative / Risks
 
 - One more container to maintain; a floating `nginx:alpine` image.
-- The bare-name pin is host-local state — but `scripts/add-ezarr-hosts.sh`
+- The bare-name pin is host-local state — but `scripts/add-estebarr-hosts.sh`
   re-applies it (and the funnel pin) idempotently on a fresh Mac.
 - If Tailscale re-keys the node and the tailnet IP changes, update the
   pin line (the funnel FQDN pin is unaffected — that one only needs the

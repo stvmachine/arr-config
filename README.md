@@ -1,6 +1,6 @@
-# My Plex container
+# Estebarr — my Plex container
 
-[![Check running](https://github.com/Luctia/ezarr/actions/workflows/check_running.yml/badge.svg)](https://github.com/Luctia/ezarr/actions/workflows/check_running.yml)
+[![Check running](https://github.com/stvmachine/arr-config/actions/workflows/check_running.yml/badge.svg)](https://github.com/stvmachine/arr-config/actions/workflows/check_running.yml)
 
 This repository
 

@@ -1,9 +1,10 @@
 import * as Alchemy from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
+import { renamedFrom } from "alchemy";
 import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
 
-import { EzarrConfig } from "./src/config.ts";
+import { EstebarrConfig } from "./src/config.ts";
 import { CheckHostPins } from "./src/lib/host-pins.ts";
 import { deployArr } from "./src/stacks/arr.ts";
 import { deployMediaTools } from "./src/stacks/media-tools.ts";
@@ -12,7 +13,7 @@ import { deployTranscoding } from "./src/stacks/transcoding.ts";
 import { deployVpnTorrent } from "./src/stacks/vpn-torrent.ts";
 
 /**
- * Ezarr media stack — https://alchemy.run
+ * Estebarr media stack — https://alchemy.run
  *
  * Deploy with `pnpm alchemy deploy`; preview with `pnpm plan`. All state
  * lives in `.alchemy/` (back it up together with `.env`). Every container
@@ -23,13 +24,13 @@ import { deployVpnTorrent } from "./src/stacks/vpn-torrent.ts";
  * old `docker compose pull && docker compose up -d`.
  */
 export default Alchemy.Stack(
-  "ezarr",
+  "estebarr",
   {
     providers: Docker.providers(),
     state: Alchemy.localState(),
   },
   Effect.gen(function* () {
-    const config = yield* EzarrConfig;
+    const config = yield* EstebarrConfig;
 
     // Host-level sanity check (warning only): the /etc/hosts ErsatzTV pins
     // that native Plex depends on (ADR-007/008). The timestamp input makes
@@ -44,9 +45,11 @@ export default Alchemy.Stack(
     // Shared bridge network, same physical name the Compose project used,
     // adopted so the cutover deploy succeeds even if `docker compose down`
     // leaves the network behind (an external container attached to it).
-    const network = yield* Docker.Network("ezarr-network", {
+    // Renamed from the ezarr-network logical id with the estebarr rename;
+    // the physical name (ezarr_default) deliberately keeps its history.
+    const network = yield* Docker.Network("estebarr-network", {
       name: "ezarr_default",
-    }).pipe(adopt(true));
+    }).pipe(adopt(true), renamedFrom("ezarr-network"));
 
     if (config.enable.vpnTorrent) {
       yield* deployVpnTorrent({ config, network: network.name });
