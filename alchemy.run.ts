@@ -1,6 +1,5 @@
-import * as Alchemy from "alchemy";
+import { localState, renamedFrom, Stack } from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
-import { renamedFrom } from "alchemy";
 import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
 
@@ -23,11 +22,11 @@ import { deployVpnTorrent } from "./src/stacks/vpn-torrent.ts";
  * Image updates are opt-in: `PULL_IMAGES=true pnpm alchemy deploy` is the
  * old `docker compose pull && docker compose up -d`.
  */
-export default Alchemy.Stack(
+export default Stack(
   "estebarr",
   {
     providers: Docker.providers(),
-    state: Alchemy.localState(),
+    state: localState(),
   },
   Effect.gen(function* () {
     const config = yield* EstebarrConfig;
