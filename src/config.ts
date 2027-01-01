@@ -44,6 +44,14 @@ export const EzarrConfig = Effect.gen(function* () {
      */
     waitForHealthy: yield* flag("WAIT_FOR_HEALTHY", true),
 
+    /**
+     * Verify the /etc/hosts ErsatzTV pins (ADR-007 funnel ingress, ADR-008
+     * bare-name tailnet pin) at deploy time and warn when they are missing
+     * or stale. The pins live on the Plex host and are repaired with
+     * scripts/add-ezarr-hosts.sh. CI sets this to false.
+     */
+    checkHostsPins: yield* flag("CHECK_HOSTS_PINS", true),
+
     /** Stack toggles, replacing Compose's "comment out the include". */
     enable: {
       vpnTorrent: yield* flag("ENABLE_VPN_TORRENT", true),

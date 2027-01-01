@@ -33,7 +33,8 @@ jobs:
             "WIREGUARD_PUBLIC_KEY=ci-placeholder-public-key=" \
             "WIREGUARD_PRIVATE_KEY=ci-placeholder-private-key=" \
             "WIREGUARD_ADDRESSES=10.2.0.2/32" \
-            "WAIT_FOR_HEALTHY=false" >> .env
+            "WAIT_FOR_HEALTHY=false" \
+            "CHECK_HOSTS_PINS=false" >> .env
 
       - name: Prepare host paths for file bind mounts
         run: |

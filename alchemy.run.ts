@@ -4,6 +4,7 @@ import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
 
 import { EzarrConfig } from "./src/config.ts";
+import { CheckHostPins } from "./src/lib/host-pins.ts";
 import { deployArr } from "./src/stacks/arr.ts";
 import { deployMediaTools } from "./src/stacks/media-tools.ts";
 import { deployMonitoring } from "./src/stacks/monitoring.ts";
@@ -29,6 +30,16 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const config = yield* EzarrConfig;
+
+    // Host-level sanity check (warning only): the /etc/hosts ErsatzTV pins
+    // that native Plex depends on (ADR-007/008). The timestamp input makes
+    // the Action re-run on every deploy; Tailscale rotates the funnel
+    // ingress independently of deploys.
+    if (config.checkHostsPins) {
+      yield* CheckHostPins("check-ersatztv-host-pins", {
+        at: new Date().toISOString(),
+      });
+    }
 
     // Shared bridge network, same physical name the Compose project used,
     // adopted so the cutover deploy succeeds even if `docker compose down`

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Deploy-time verification of the `/etc/hosts` ErsatzTV pins (ADR-007 funnel
+  ingress, ADR-008 bare-name tailnet pin): `src/lib/host-pins.ts` warns —
+  never fails — when the pins are missing or stale (Tailscale rotated the
+  funnel ingress). The sudo script `scripts/add-ezarr-hosts.sh` remains the
+  repair tool; set `CHECK_HOSTS_PINS=false` to skip (CI does).
+
 ### Changed
 
 - **BREAKING**: Replaced Docker Compose with [Alchemy](https://alchemy.run) as
