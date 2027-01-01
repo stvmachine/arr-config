@@ -35,6 +35,15 @@ jobs:
             "WIREGUARD_ADDRESSES=10.2.0.2/32" \
             "WAIT_FOR_HEALTHY=false" >> .env
 
+      - name: Prepare host paths for file bind mounts
+        run: |
+          # The ersatztv-hdhr shim bind-mounts a single nginx.conf file; on a
+          # fresh runner Docker would auto-create the missing path as a
+          # directory, which cannot be mounted onto a file. Pre-create it as
+          # an empty (and valid) nginx config, like the real host has.
+          sudo mkdir -p /config/ersatztv-hdhr-config
+          sudo touch /config/ersatztv-hdhr-config/nginx.conf
+
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
@@ -48,7 +57,16 @@ jobs:
         run: pnpm typecheck
 
       - name: Deploy the stack
-        run: pnpm alchemy deploy --yes
+        run: |
+          # Registry pulls (lscr.io in particular) occasionally reset
+          # connections from shared runner IPs; alchemy deploys are
+          # idempotent, so retry the whole deploy.
+          for attempt in 1 2 3; do
+            if pnpm alchemy deploy --yes; then exit 0; fi
+            echo "deploy attempt $attempt failed; retrying in 20s"
+            sleep 20
+          done
+          exit 1
 
       - name: Assert containers are up
         run: |
