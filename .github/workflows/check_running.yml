@@ -49,13 +49,21 @@ jobs:
           sudo touch /config/ersatztv-hdhr-config/nginx.conf
           # Seerr's image is rootless: it ignores PUID/PGID env vars and runs
           # as uid 1000 (node) unless Docker's native --user is set — the
-          # stack sets user: 13008:13000. A Docker-auto-created root-owned
-          # /config/seerr-config then crash-loops with EACCES on
+          # stack sets user: <PUID_SEERR>:<PGID>. A Docker-auto-created
+          # root-owned /config/seerr-config then crash-loops with EACCES on
           # mkdir /app/config/logs on native Linux (Docker Desktop maps bind
           # ownership loosely, which is why the real deployment never hit
-          # this). Pre-create the directory owned by the runtime user.
+          # this). Read the runtime uid/gid from the deploy env — the same
+          # values the stack deploys with — so this can never drift from
+          # .env.sample.
+          SEERR_UID=$(grep -E '^PUID_SEERR=' .env | head -1 | cut -d= -f2)
+          SEERR_GID=$(grep -E '^PGID=' .env | head -1 | cut -d= -f2)
+          if [ -z "$SEERR_UID" ] || [ -z "$SEERR_GID" ]; then
+            echo "::error::PUID_SEERR or PGID missing from .env — cannot pre-create seerr's config dir with matching ownership"
+            exit 1
+          fi
           sudo mkdir -p /config/seerr-config
-          sudo chown 13008:13000 /config/seerr-config
+          sudo chown "${SEERR_UID}:${SEERR_GID}" /config/seerr-config
 
       - uses: pnpm/action-setup@v4
 
