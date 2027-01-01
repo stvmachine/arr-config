@@ -22,16 +22,19 @@ jobs:
           for key in TRACEARR_DB_PASSWORD TRACEARR_JWT_SECRET TRACEARR_COOKIE_SECRET GLUETUN_API_KEY; do
             printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> .env
           done
-          # Placeholder VPN credentials: every container must be created and
-          # start on the ephemeral runner engine, but the tunnel itself never
-          # comes up, so the health-gated starts are disabled for this smoke
-          # deploy (the same reason the old Compose workflow never gated on
-          # gluetun's healthcheck here).
+          # Valid-format WireGuard keys and an unroutable TEST-NET endpoint.
+          # Gluetun fatal-exits on malformed keys, and while it crash-loops
+          # Docker refuses qbittorrent's network-namespace join ("Container
+          # ... is restarting, wait until the container is running"). With
+          # valid keys and an unreachable endpoint gluetun stays up, retrying
+          # the handshake forever — running but never healthy, which is
+          # exactly what this smoke test needs and what the health-gated
+          # starts are disabled for.
+          printf 'WIREGUARD_PUBLIC_KEY=%s\nWIREGUARD_PRIVATE_KEY=%s\n' \
+            "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" >> .env
           printf '%s\n' \
             "VPN_ENDPOINT_IP=203.0.113.1" \
             "VPN_ENDPOINT_PORT=51820" \
-            "WIREGUARD_PUBLIC_KEY=ci-placeholder-public-key=" \
-            "WIREGUARD_PRIVATE_KEY=ci-placeholder-private-key=" \
             "WIREGUARD_ADDRESSES=10.2.0.2/32" \
             "WAIT_FOR_HEALTHY=false" \
             "CHECK_HOSTS_PINS=false" >> .env
