@@ -46,12 +46,6 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
 			restart: "unless-stopped",
 			labels: { "estebarr.managed": "true", "estebarr.network-migration": "2027-01-01" },
 			networks: [{ name: network, aliases: ["bazarr"] }],
-			// Subtitle audio synchronization is native in bazarr (bundled
-			// ffsubsync; the LSIO image ships the ffmpeg it needs): enable it
-			// under Settings → Subtitles → Processing → Audio Synchronization
-			// in the bazarr UI. The Compose-era DOCKER_MODS=
-			// wayller/bazarr-mod-subsync idea is obsolete — that mod installs
-			// sc0ty's subsync (archived 2024, last image build 2020).
 			environment: lsioEnv(config, config.puid.bazarr),
 			volumes: [
 				{ hostPath: "/config/bazarr-config", containerPath: "/config" },
