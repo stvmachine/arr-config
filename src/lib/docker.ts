@@ -5,12 +5,12 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import type { ArrConfig } from "../config.ts";
+import type { StackConfig } from "../config.ts";
 
 /** Raised when a dependency never reports a healthy Docker healthcheck in time. */
 export class HealthTimeoutError extends Data.TaggedError("HealthTimeoutError")<{
-  readonly container: string;
-  readonly timeout: Duration.Input;
+	readonly container: string;
+	readonly timeout: Duration.Input;
 }> {}
 
 /**
@@ -41,51 +41,48 @@ export class HealthTimeoutError extends Data.TaggedError("HealthTimeoutError")<{
  * containers without one never report healthy and time out.
  */
 export const WaitForHealthy = Action(
-  "WaitForHealthy",
-  Effect.gen(function* () {
-    const docker = yield* Docker.Docker;
-    return Effect.fn(function* (input: {
-      /** Container name to inspect (for readable errors and probes). */
-      name: string;
-      /** Container id; an Output during construction, resolved at apply. */
-      container: string;
-      /** Total time to wait for the container to report healthy. @default "5 minutes" */
-      timeout?: Duration.Input;
-      /** Time between health probes. @default "5 seconds" */
-      interval?: Duration.Input;
-    }) {
-      const timeout = input.timeout ?? "5 minutes";
-      const interval = input.interval ?? "5 seconds";
-      const attempts = Math.max(
-        1,
-        Math.floor(Duration.toMillis(timeout) / Duration.toMillis(interval)),
-      );
-      const probe = docker.container
-        .inspect(input.name, undefined)
-        .pipe(
-          Effect.option,
-          Effect.map(
-            (state) =>
-              Option.isSome(state) &&
-              state.value.State.Health?.Status === "healthy",
-          ),
-        );
-      const loop = (attempt: number): Effect.Effect<void, HealthTimeoutError> =>
-        Effect.gen(function* () {
-          if (yield* probe) return;
-          if (attempt >= attempts) {
-            return yield* new HealthTimeoutError({
-              container: input.name,
-              timeout,
-            });
-          }
-          yield* Effect.sleep(interval);
-          yield* loop(attempt + 1);
-        });
-      yield* loop(0);
-      return input.container;
-    });
-  }),
+	"WaitForHealthy",
+	Effect.gen(function* () {
+		const docker = yield* Docker.Docker;
+		return Effect.fn(function* (input: {
+			/** Container name to inspect (for readable errors and probes). */
+			name: string;
+			/** Container id; an Output during construction, resolved at apply. */
+			container: string;
+			/** Total time to wait for the container to report healthy. @default "5 minutes" */
+			timeout?: Duration.Input;
+			/** Time between health probes. @default "5 seconds" */
+			interval?: Duration.Input;
+		}) {
+			const timeout = input.timeout ?? "5 minutes";
+			const interval = input.interval ?? "5 seconds";
+			const attempts = Math.max(
+				1,
+				Math.floor(Duration.toMillis(timeout) / Duration.toMillis(interval)),
+			);
+			const probe = docker.container.inspect(input.name, undefined).pipe(
+				Effect.option,
+				Effect.map(
+					(state) =>
+						Option.isSome(state) && state.value.State.Health?.Status === "healthy",
+				),
+			);
+			const loop = (attempt: number): Effect.Effect<void, HealthTimeoutError> =>
+				Effect.gen(function* () {
+					if (yield* probe) return;
+					if (attempt >= attempts) {
+						return yield* new HealthTimeoutError({
+							container: input.name,
+							timeout,
+						});
+					}
+					yield* Effect.sleep(interval);
+					yield* loop(attempt + 1);
+				});
+			yield* loop(0);
+			return input.container;
+		});
+	}),
 );
 
 /**
@@ -94,14 +91,14 @@ export const WaitForHealthy = Action(
  * the extras per service exactly as the Compose file did.
  */
 export const lsioEnv = (
-  config: ArrConfig,
-  puid: number,
-  extra: Record<string, string> = {},
+	config: StackConfig,
+	puid: number,
+	extra: Record<string, string> = {},
 ): Record<string, string> => ({
-  PUID: String(puid),
-  PGID: String(config.pgid),
-  TZ: config.timezone,
-  ...extra,
+	PUID: String(puid),
+	PGID: String(config.pgid),
+	TZ: config.timezone,
+	...extra,
 });
 
 /**
@@ -110,9 +107,5 @@ export const lsioEnv = (
  * is missing; `PULL_IMAGES=true` re-pulls and recreates containers whose
  * image changed — the `docker compose pull && docker compose up -d` flow.
  */
-export const image = (
-  config: ArrConfig,
-  id: string,
-  name: string,
-  tag: string,
-) => Docker.RemoteImage(id, { name, tag, alwaysPull: config.pullImages });
+export const image = (config: StackConfig, id: string, name: string, tag: string) =>
+	Docker.RemoteImage(id, { name, tag, alwaysPull: config.pullImages });

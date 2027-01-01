@@ -3,7 +3,7 @@ import { adopt } from "alchemy/AdoptPolicy";
 import * as Docker from "@alchemy.run/docker";
 import * as Effect from "effect/Effect";
 
-import { ArrConfig } from "./src/config.ts";
+import { StackConfig } from "./src/config.ts";
 import { CheckHostPins } from "./src/lib/host-pins.ts";
 import { deployArr } from "./src/stacks/arr.ts";
 import { deployMediaTools } from "./src/stacks/media-tools.ts";
@@ -23,64 +23,62 @@ import { deployVpnTorrent } from "./src/stacks/vpn-torrent.ts";
  * old `docker compose pull && docker compose up -d`.
  */
 export default Stack(
-  "estebarr",
-  {
-    providers: Docker.providers(),
-    state: localState(),
-  },
-  Effect.gen(function* () {
-    const config = yield* ArrConfig;
+	"estebarr",
+	{
+		providers: Docker.providers(),
+		state: localState(),
+	},
+	Effect.gen(function* () {
+		const config = yield* StackConfig;
 
-    // Host-level sanity check (warning only): the /etc/hosts ErsatzTV pins
-    // that native Plex depends on (ADR-007/008). The timestamp input makes
-    // the Action re-run on every deploy; Tailscale rotates the funnel
-    // ingress independently of deploys.
-    if (config.checkHostsPins) {
-      yield* CheckHostPins("check-ersatztv-host-pins", {
-        at: new Date().toISOString(),
-      });
-    }
+		// Host-level sanity check (warning only): the /etc/hosts ErsatzTV pins
+		// that native Plex depends on (ADR-007/008). The timestamp input makes
+		// the Action re-run on every deploy; Tailscale rotates the funnel
+		// ingress independently of deploys.
+		if (config.checkHostsPins) {
+			yield* CheckHostPins("check-ersatztv-host-pins", {
+				at: new Date().toISOString(),
+			});
+		}
 
-    // Shared bridge network, renamed physically with the project. The old
-    // Compose-era ezarr_default was removed after every container moved:
-    // Docker refuses to remove a network with active endpoints, so the
-    // containers reconnected first (gluetun needed a recreate — a running
-    // gluetun netns refuses Docker's in-place gateway update).
-    const network = yield* Docker.Network("shared-network", {
-      name: "estebarr_default",
-    }).pipe(adopt(true));
+		// Shared bridge network, renamed physically with the project. The old
+		// Compose-era ezarr_default was removed after every container moved:
+		// Docker refuses to remove a network with active endpoints, so the
+		// containers reconnected first (gluetun needed a recreate — a running
+		// gluetun netns refuses Docker's in-place gateway update).
+		const network = yield* Docker.Network("shared-network", {
+			name: "estebarr_default",
+		}).pipe(adopt(true));
 
-    if (config.enable.vpnTorrent) {
-      yield* deployVpnTorrent({ config, network: network.name });
-    }
-    if (config.enable.arr) {
-      yield* deployArr({ config, network: network.name });
-    }
-    if (config.enable.mediaTools) {
-      yield* deployMediaTools({ config, network: network.name });
-    }
-    if (config.enable.transcoding) {
-      yield* deployTranscoding({ config });
-    }
-    const monitoring = config.enable.monitoring
-      ? yield* deployMonitoring({ config })
-      : undefined;
+		if (config.enable.vpnTorrent) {
+			yield* deployVpnTorrent({ config, network: network.name });
+		}
+		if (config.enable.arr) {
+			yield* deployArr({ config, network: network.name });
+		}
+		if (config.enable.mediaTools) {
+			yield* deployMediaTools({ config, network: network.name });
+		}
+		if (config.enable.transcoding) {
+			yield* deployTranscoding({ config });
+		}
+		const monitoring = config.enable.monitoring
+			? yield* deployMonitoring({ config })
+			: undefined;
 
-    return {
-      urls: {
-        qbittorrent: "http://<server-ip>:8080",
-        sonarr: "http://<server-ip>:8989",
-        radarr: "http://<server-ip>:7878",
-        prowlarr: "http://<server-ip>:9696",
-        seerr: "http://<server-ip>:5055",
-        bazarr: "http://<server-ip>:6767",
-        tdarr: "http://<server-ip>:8265",
-        ersatztv: "http://<server-ip>:8409",
-        audiobookshelf: "http://<server-ip>:13378",
-        tracearr: monitoring
-          ? `http://<server-ip>:${monitoring.tracearrPort}`
-          : undefined,
-      },
-    };
-  }),
+		return {
+			urls: {
+				qbittorrent: "http://<server-ip>:8080",
+				sonarr: "http://<server-ip>:8989",
+				radarr: "http://<server-ip>:7878",
+				prowlarr: "http://<server-ip>:9696",
+				seerr: "http://<server-ip>:5055",
+				bazarr: "http://<server-ip>:6767",
+				tdarr: "http://<server-ip>:8265",
+				ersatztv: "http://<server-ip>:8409",
+				audiobookshelf: "http://<server-ip>:13378",
+				tracearr: monitoring ? `http://<server-ip>:${monitoring.tracearrPort}` : undefined,
+			},
+		};
+	}),
 );
