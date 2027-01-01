@@ -62,14 +62,14 @@ database*, not anything in this repo's compose files — hence this runbook.
 | 05:00 (fixed) | Bluey (**weekday-aired only**) | 0:30 | Bluey rerun coll 2 |
 | ~05:30 | Showcase (weekday-aired only) | 0:30 | Showcase rerun coll 3 |
 | ~06:00 | Variety (weekday-aired only) | 1:00 | Kids rerun coll 1 |
-| ~07:00 | Animated movie | 1:50 | smart coll 3 "Animation" |
+| ~07:00 | Animated movie (G/PG only) | 1:50 | smart coll 17 "Kids Movies" |
 | ~08:50 | Variety | 2:00 | Kids rerun coll 1 |
-| ~10:50 | Animated movie | 1:50 | smart coll 3 |
+| ~10:50 | Animated movie (G/PG only) | 1:50 | smart coll 17 |
 | ~12:40 | Variety | 1:30 | Kids rerun coll 1 |
 | ~14:10 | Bluey (weekday-aired only) | 0:30 | Bluey rerun coll 2 |
-| ~14:40 | Animated movie | 1:50 | smart coll 3 |
+| ~14:40 | Animated movie (G/PG only) | 1:50 | smart coll 17 |
 | ~16:30 | Variety | 2:00 | Kids rerun coll 1 |
-| ~18:30 | Animated movie | 2:10 | smart coll 3 |
+| ~18:30 | Animated movie (G/PG only) | 2:10 | smart coll 17 |
 | ~20:40 | Rerun flood until lullabies | — | Kids rerun coll 1 |
 | 21:00 (fixed) | **Bedtime episode** (weekday-aired only; five-source shuffle) | 0:01–0:11 | bedtime rerun coll 5 |
 | ~21:11 | **Lullaby clips** (loop) | 0:54 | smart coll 15 "Kids Lullabies" |
@@ -98,8 +98,8 @@ database*, not anything in this repo's compose files — hence this runbook.
 | "Kids Lullabies" | smart 15 (v5) | the five Indigenous lullaby clips: Gurtha Nharana, Piki, Ninganah, Marringa, Tjitji — the post-episode wind-down loop |
 | "Kids Bedtime Shows" | smart 16 (v5; v6 broadened) | the 21:00 episode pool: BeddyByes 52 eps (Sonarr-managed, TVDB 464711) + Minuscule 50 + Lucas the Spider 32 (bedtime-only) + Bing "Blankie" + Guess How Much I Love You "Bedtime Story" (1 ep each) — via rerun coll 5 (Shuffle) |
 | "Kids Bedtime Mix" | smart 14 (v4 — DORMANT) | the pre-v5 bedtime mix; unreferenced by any schedule item, kept for one-query revert |
-| "Animation" | smart 3 | animated movies, 87–121 min |
-| "Animation" | smart 3 | animated movies, 87–121 min |
+| "Kids Movies" | smart 17 (v8) | weekend movie slots: animated movies rated exactly **G or PG** (12 films today; fails closed on NR/unrated, R, PG-13) |
+| "Animation" | smart 3 | animated movies, 87–121 min — the **Animation channel's** (playout 2) pool, untouched by v8 |
 | "Kids Fillers" | smart 12 → filler preset 1 | 5 other-videos, ~1–6 min each (fallback padding) |
 
 Rerun collections: **1 "Kids Rerun"** (smart 11), **2 "Bluey Rerun"**
@@ -508,6 +508,96 @@ DELETE FROM CollectionEnumeratorState WHERE PlayoutProgramScheduleAnchorId NOT I
 COMMIT;
 ```
 
+## v8 — kids-safe weekend movie pool + honest ratings (Look Back incident)
+
+**Incident (Sunday 2026-12-13, 06:52):** *Look Back* (2024) aired in a Kids
+Weekend movie slot. It is Tatsuki Fujimoto's film about an axe murder —
+emphatically not children's content. Root cause: the weekend movie items
+drew from smart collection 3 "Animation" (`type:movie AND genre:animation`),
+a pool that assumes every animated movie is kids content — and a pool
+shared with the Animation channel (playout 2), where Look Back legitimately
+belongs.
+
+**Fix, two parts (applied 2026-12-20 18:33 AEDT by the armed unattended
+automation; Kids channel is off-air 22:05–05:00):**
+
+*Apply timeline note:* the automation was armed for 2026-12-14 00:00 AEDT,
+but the Mac slept from Dec 13 evening until Dec 20 18:32 — the queued
+apply fired on host resume, Sunday evening (~40 s stop, mid-Happy-Feet).
+Arming for midnight remains the right pattern; the lesson is that host
+sleep defers queued work to wake.
+
+1. **Classification gate.** New smart collection 17 **"Kids Movies"** —
+   `type:movie AND genre:animation AND (content_rating:G OR
+   content_rating:PG)` — and schedule 11's four movie items (24 / 26 / 29 /
+   31) repoint to it. Smart 3 is untouched, so the Animation channel keeps
+   its full pool including Look Back. The gate fails closed: NR/unrated, R
+   and PG-13 animation can never air on the Kids channel, and new G/PG kids
+   movies flow in automatically. Verified semantics: `content_rating`
+   matches **exactly** — the Mature channel's `NOT content_rating:PG`
+   demonstrably airs G and PG-13 films and excludes PG, so PG never matches
+   PG-13.
+2. **Ratings through metadata.** Unrated content got real ratings via its
+   NFO sidecars (ErsatzTV re-reads a sidecar when the folder etag / NFO
+   mtime changes — `MovieFolderScanner.UpdateMetadata` →
+   `RefreshSidecarMetadata` updates `ContentRating` in place, then
+   `ReindexMediaItems` refreshes Lucene; verified against the v26.15.0
+   source):
+   - *Look Back*: `<mpaa>` NR → **PG-13** — the US release was never
+     rated; the BBFC rated it **12** (UK), whose standard MPAA mapping is
+     PG-13. Australia's **PG** (a widely criticized decision) is
+     deliberately not used, per the household's judgement that it is not
+     kids content and because these pools gate on exactly G/PG.
+   - *Never After Dark*: no `<mpaa>` → **R** — no official classification
+     exists (2026 streaming release); conservative for supernatural
+     horror. It keeps airing on the Mature channel, which is unchanged.
+   The migration backdates the Movies `LibraryPath` scan (the same trick
+   as v3) so the container-start scan pass re-reads both sidecars and
+   re-indexes them tonight. Radarr owns these NFO files and its
+   `RefreshMovieService` rewrites them from TMDb — observed twice
+   (2026-12-13 21:31 and on-wake 2026-12-20 18:34), each time reverting
+   the hand-set ratings (TMDb's US data: Look Back "NR", Never After Dark
+   no certification). The re-assert watchdog
+   (`ersatztv-config/scripts/rating-assert.sh`, scheduled by the
+   "kids rating assert (6h)" OpenCode automation) re-applies them
+   idempotently — only touching a file whose value drifted — and
+   triggers a restart-free scan (`POST http://localhost:8409/api/libraries/1/scan`
+   with `X-Etv-Api-Key` from `api-secrets.json`) so the DB and Lucene
+   re-land. Even mid-oscillation the gate holds: classification does not
+   depend on the ratings being honest. Verified post-apply: Look Back =
+   PG-13, Never After Dark = R.
+
+- **Why no playout purge:** the built plan contained no further Look Back
+  items (next weekend: Sing, Kiki's Delivery Service, Avatar Aang, KPop
+  Demon Hunters, PAW Patrol: The Dino Movie — all G/PG), and rolling
+  builds resolve the new collection for every day planned after the
+  change. `RerunHistory` is untouched, so weekend episode reruns still
+  match the current week's weekdays.
+- Migration: `ersatztv-config/scripts/kids-v8-movie-rating-gate.sql`
+  (one-shot; BEGIN/COMMIT; the item UPDATE only fires while items still
+  point at collection 3). Applied 2026-12-20 18:33:55 AEDT with the
+  container stopped per the standard procedure below; backup
+  `ersatztv.sqlite3.backup-before-kids-v8-20261220-183357`; log
+  `ersatztv-config/scripts/kids-v8-movie-rating-gate-apply.log`.
+  Verified after apply: playout 10 build Success=1 (18:34:36 AEDT), rerun
+  history intact, zero Look Back items forward, and the upcoming weekend
+  movie slots are all G/PG (Happy Feet, Sing, My Neighbor Totoro, Avatar
+  Aang, Kiki's, PAW Patrol: Dino Rescue, Ponyo, KPop Demon Hunters).
+- **Known gap, not addressed tonight:** 10 of 34 shows have no rating
+  (BeddyByes, City Island, Knee High Spies, Rafi, Supertato, Tayo among
+  kids shows; several anime among adult shows) and all 10 other-videos
+  (self-made bedtime/filler clips — no official ratings exist for them).
+  None of these reach the Kids channel by rating: the show pools are
+  title-allowlisted and the clips are library-pinned, so the gate does
+  not depend on them. Hand-rating shows via their Sonarr-owned NFOs
+  would be a separate batch job.
+- **Force-include an unrated kids film** (e.g. an NR import that is
+  fine): add `OR title:"<film>"` inside the rating group of smart 17's
+  query, or set an honest rating in its NFO `<mpaa>`.
+- Revert: `UPDATE ProgramScheduleItem SET SmartCollectionId = 3 WHERE Id
+  IN (24,26,29,31);` (or restore the pre-apply backup), with the
+  container stopped.
+
 ## Apply
 
 ```bash
@@ -668,6 +758,7 @@ docker exec qbittorrent curl -s http://localhost:8080/api/v2/transfer/info
 | Back to the bedtime mix | re-point items 14/33 at rerun coll 4 (smart 14) and delete items 34/35 — the v4 collections are kept dormant for exactly this revert |
 | Lullaby loop membership | smart collection 15 query (title-based, so new clips flow in automatically) |
 | More/fewer movies per weekend day | add/remove a (episode, movie) item pair on schedule 11 and renumber `"Index"` (keep bounded total ≤ 15:40) |
+| Movie pool membership | smart collection 17 query — rating-gated by design; force-include an NR kids film with an extra `OR title:"…"` clause, or rate it honestly in its NFO |
 | Nightly reset back | `UPDATE Playout SET DailyRebuildTime='23:00:00' WHERE Id=10;` — but every reset wipes rerun history, so weekend reruns degrade to the full collection |
 | Shorter/longer planning window | `ConfigElement` rows `playout.days_to_build` / `xmltv.days_to_build` (global, all channels; keep both equal) |
 
