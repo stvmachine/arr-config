@@ -161,8 +161,123 @@ alternative is on the right.
 - Waiting for ETV's 6-hour scanner tick works but is slow — POST the
   scan instead. And remember a scan alone doesn't repaint anything:
   without the playout reset + `reloadGuide`, the grid stays stale.
+- `ETV_STREAMING_PORT=5004` does **not** fix tune failures: it restores
+  a 5004 listener, but ETV has no `/auto` route anywhere (streaming
+  port serves `/iptv` paths only). The nginx shim is the fix (ADR-008).
+
+## Tune failures ("Could not tune channel. Please check your tuner or antenna")
+
+Plex treats ETV as an **HDTC-2US** (transcoding HDHomeRun) and tunes
+`http://ersatztv:5004/auto/vN?transcode=<profile>`. That URL is served
+by the **`ersatztv-hdhr` nginx shim** (see ADR-008) mapping to ETV's
+direct `/iptv/hdhr/channel/N.ts`. When tuning breaks, check in order:
+
+1. Shim alive? `docker ps | grep ersatztv-hdhr`; then
+   `curl http://100.124.254.102:5004/auto/v10?transcode=heavy` must
+   return HTTP 200 `video/mp2t` and keep streaming.
+2. Bare hostname resolves to the tailnet?
+   `dscacheutil -q host -a name ersatztv` must show `100.124.254.102`.
+   If it shows `43.245.48.x` (funnel ingress), the ADR-007 FQDN pin has
+   captured the bare name via the MagicDNS search domain — restore the
+   `100.124.254.102 ersatztv` line in `/etc/hosts`.
+3. Still failing after a hosts fix → **restart PMS**. A long-running
+   PMS keeps the old name resolution across `/etc/hosts` edits: the
+   symptom is a tune timing out (~25 s, "Error opening input files:
+   Operation timed out") while `nginx`'s access log shows **no tune
+   request at all** and fresh `curl`/`ffmpeg` processes work. The
+   AppleScript `quit` (not `pkill` — PMS traps SIGTERM) then start
+   again flushes it.
+4. Before touching anything, check whether the tune even reached the
+   shim: `docker logs ersatztv-hdhr --since 10m`. No `GET /auto/v…`
+   line = the request never left PMS (resolution problem); a line with
+   0 bytes = the upstream (ETV) stalled, often because the scheduled
+   item's media is missing.
+
+Don't be fooled by `curl http://ersatztv:8409/auto/v10` returning HTTP
+200 with ~40 KB: that is the SPA fallback serving an HTML page, not a
+stream. Only `video/mp2t` counts.
+
+## Dead air on non-Kids channels (stale playout holes)
+
+Only the Kids channel has designed airing windows (ADR-005: weekday
+school gap, weekend all-day). Every other channel is a single 24/7
+shuffle item over a smart collection and should air continuously — but
+ETV's playout builder is **append-only**: interior holes created by old
+builds (empty/smaller pools, past collection edits) never heal, and
+channels drift to 45–91% daily coverage with multi-hour dead-air gaps.
+
+- Diagnose: measure per-day 06:00–23:59 coverage per channel from the
+  funnel XMLTV (sum programme overlap per channel per day). Sanity-check
+  the method against Kids: it must show ~48% school days and ~95%
+  weekends — if it does, movie channels under 100% have holes.
+- Pool size does NOT limit continuity: Romance ran 100% for five days
+  on a 2-movie pool; Movies hit 100% on 5. ETV loops small pools
+  happily. Holes are always stale-build artifacts.
+- Fix: reset each holey channel's playout —
+  `POST http://localhost:8409/api/channels/{n}/playout/reset`
+  (channel numbers: 1 Movies, 2 Animation, 3 Mature,
+  6 Aventura, 7 Horror, 8 Espanol — Romance (5) was removed
+  2026-12-09), then
+  `POST /livetv/dvrs/45/reloadGuide`. Proven 2026-12-09: Movies went
+  55% → 100% in one rebuild; all seven channels verified 100% for the
+  full 7-day horizon afterwards.
+- Note the whole Movies library is tiny (24 titles; Horror's
+  collection resolves 6 — its query's `genre:mistery` is a typo matching
+  zero). Continuity is fixed by resets; variety is fixed by adding
+  movies.
+
+## Removing a channel (no API route — SQL surgery)
+
+The ETV API has no channel-delete; the UI's delete is server-side
+Blazor. House pattern (proven removing Romance, ch 5, 2026-12-09):
+
+1. **`sqlite3` CLI sessions have `foreign_keys` OFF by default** —
+   parent deletes silently orphan children. Delete children explicitly
+   (find them via `ChannelId`/`ProgramScheduleId`/`PlayoutId` columns):
+   `PlayoutItem`, `PlayoutGap`, `PlayoutAnchor`,
+   `PlayoutProgramScheduleAnchor`, the item's type row
+   (`ProgramScheduleOneItem`/`…FloodItem`/… keyed by item id),
+   `ProgramScheduleItem`, `ProgramSchedule`, `Playout`, `Artwork`
+   (channel logo), then `Channel`.
+2. Backup first:
+   `sqlite3 "file:…ersatztv.sqlite3?mode=ro" ".backup '…backup-before-<what>-<TS>'"`
+   (includes WAL; a plain file copy does not).
+3. ETV's in-memory channel cache outlives the rows — **restart the
+   container** after the deletes or the XMLTV still lists the dead
+   channel (observed: stale ref + 22 s guide responses until restart;
+   3 s after).
+4. `POST /livetv/dvrs/45/reloadGuide`, then verify
+   `…/lineups/dvr/channels` drops the channel.
 
 ## Gotchas (learned the hard way)
+
+- **ETV does not exclude flagged-missing media from playouts.** A file
+  deleted from disk gets `MediaItem.State=1` on scan, but smart
+  collections and the playout builder keep scheduling it — it stalls
+  the channel when it airs (tuned clients see the stream die at that
+  boundary). Rebuilding a playout does **not** drop missing items
+  (verified 2026-12-10: reset re-scheduled them). Fix: delete the
+  `MediaItem` rows (FK cascades clean `PlayoutItem`/`MediaVersion`/
+  `MediaFile`) with `PRAGMA foreign_keys=ON`, then rescan the
+  libraries. Keep the channel DB backup before doing it.
+- **After any `/etc/hosts` edit, restart PMS** — see the tune-failure
+  section; a long-running PMS keeps the pre-edit resolution and tunes
+  time out while the shim log stays empty.
+
+- **Skeleton guide rows after guide reloads**: server-side data is fine —
+  verify with the EPG provider directly (section 1 = Movies, query with
+  `type=1`; section 2 = Shows, query with `type=4`; anything else 404s
+  because those are the only two sections):
+  `curl "http://localhost:32400/tv.plex.providers.epg.xmltv:45/sections/1/all?type=1&beginsAt>=now&X-Plex-Token=<t>"`.
+  A stale web client queries dead section ids (PMS log shows 404s on
+  `/tv.plex.providers.epg.xmltv:45/sections/N/all`) and paints grey
+  skeleton bars — a page refresh repaints the rows.
+- **Kids "Unknown Airing" on weekday afternoons is by design**: the
+  channel is off-air 08:30–16:00 Mon–Fri (ADR-005); titles resume at
+  16:00.
+- **Horror Movies (7) used to show blank mid-day** — that was a stale
+  playout hole, not a data problem; fixed by the same reset (see "Dead
+  air on non-Kids channels"). Blank now would mean a new stale hole.
 
 - Adding to Sonarr **retitles** the show to its TVDB-canonical form
   (e.g. "City Island" → "City Island (2022)"). The kids smart
