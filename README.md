@@ -84,9 +84,8 @@ user, labels — asserted against the *running* containers, not the code. CI run
 ephemeral deploy; locally it takes about a second against the live stack. Change a service's
 contract by editing the table first, then the stack.
 
-How the Deploy homelab workflow reaches the host (SSH over the tailnet with a
-restricted CI key and pinned host key) is documented in
-[docs/remote-access.md](docs/remote-access.md).
+Deploys run from this machine (`pnpm alchemy deploy`). CI never touches the homelab — it tests
+the stack on its own ephemeral engine, and the homelab stays local by default.
 
 ## Update containers
 
