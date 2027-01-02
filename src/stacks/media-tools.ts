@@ -62,7 +62,8 @@ export const deployMediaTools = ({ config, network }: MediaToolsDeps) =>
 			labels: { "estebarr.managed": "true", "estebarr.network-migration": "2027-01-01" },
 			networks: [{ name: network, aliases: ["recyclarr"] }],
 			entrypoint: "/bin/sh",
-			command: ["-c", "while true; do sleep 3600; done"],
+			// Sync on container start, then every 24h (see docs/recyclarr.md).
+			command: ["-c", "while true; do recyclarr sync; sleep 86400; done"],
 			environment: lsioEnv(config, config.puid.recyclarr),
 			volumes: [{ hostPath: "/config/recyclarr-config", containerPath: "/config" }],
 			start: true,

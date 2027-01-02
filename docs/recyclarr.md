@@ -2,8 +2,9 @@
 
 Recyclarr automatically synchronizes recommended settings from TRaSH guides to Sonarr and Radarr instances.
 
-Recyclarr is deployed as a long-running container (a sleep loop) by the Alchemy
-stack; run `docker exec` against the container name for one-off commands.
+Recyclarr is deployed as a long-running container by the Alchemy stack. It syncs
+automatically on container start and then every 24 hours; run `docker exec`
+against the container name for one-off commands.
 
 ## Setup
 
@@ -47,9 +48,17 @@ Run `docker exec recyclarr recyclarr sync` anytime to sync manually.
 
 ## Scheduling
 
-To run Recyclarr automatically, set up a cron job or use your system's task scheduler to run the sync command periodically.
+Automatic sync is built into the stack: the container runs `recyclarr sync` on
+start, then every 24 hours. Progress is visible via `docker logs -f recyclarr`
+and `/config/recyclarr-config/logs/cli/`.
 
-Example cron job (runs every 6 hours):
+To change the cadence, edit the `sleep 86400` value in
+`src/stacks/media-tools.ts` and redeploy.
+
+## Preview
+
+To see what a sync would change without applying it:
+
 ```bash
-0 */6 * * * docker exec recyclarr recyclarr sync
+docker exec recyclarr recyclarr sync --preview
 ```
