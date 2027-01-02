@@ -78,6 +78,12 @@ Day-2 operations are unchanged from the Compose days: container names are identi
 `docker logs -f sonarr`, `docker exec recyclarr recyclarr sync` and `docker restart gluetun`
 all keep working. Alchemy also offers `pnpm alchemy logs` and `pnpm alchemy plan`.
 
+The Compose→Alchemy port is pinned by a contract test suite (`pnpm test`, `test/contract.spec.ts`):
+an expectations table for all 19 services — image, ports, mounts, env, network-namespace donors,
+user, labels — asserted against the *running* containers, not the code. CI runs it against every
+ephemeral deploy; locally it takes about a second against the live stack. Change a service's
+contract by editing the table first, then the stack.
+
 ## Update containers
 
 To update your containers to the latest images:

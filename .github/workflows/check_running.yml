@@ -144,3 +144,6 @@ jobs:
             echo "waiting for: $failures"
             sleep 15
           done
+
+      - name: Contract tests
+        run: pnpm test
