@@ -84,6 +84,9 @@ user, labels — asserted against the *running* containers, not the code. CI run
 ephemeral deploy; locally it takes about a second against the live stack. Change a service's
 contract by editing the table first, then the stack.
 
+Remote access to the host itself (SSH over the tailnet, Rex sessions from any device, the
+manual-trigger deploy workflow) is documented in [docs/remote-access.md](docs/remote-access.md).
+
 ## Update containers
 
 To update your containers to the latest images:
