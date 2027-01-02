@@ -1,0 +1,99 @@
+name: Deploy homelab
+
+# Manual trigger only: this is the approval rail that works on private
+# repos (GitHub Environments "required reviewers" need public or
+# Enterprise). A green run of this workflow means the REAL homelab is
+# reconciled to main and its contract tests pass against the live stack.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Never two deploys racing on the box.
+concurrency:
+  group: homelab-deploy
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: validate
+    # Tags runs as deployments in the repo UI (no protection rules —
+    # required reviewers are unavailable for private personal repos).
+    environment: homelab
+    steps:
+      - name: Join the tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          # Waits up to 3 minutes for the homelab to be reachable
+          # (new tailnet peers are eventually consistent).
+          ping: estebans-macbook-pro-1.tail27222.ts.net
+
+      - name: Pin the homelab host key
+        run: |
+          if [ -z "${{ vars.DEPLOY_HOST_KEY }}" ]; then
+            echo "::error::DEPLOY_HOST_KEY repo variable is not set. Enable Remote Login on the Mac, then set it to the host's public key line (ssh-keyscan output)."
+            exit 1
+          fi
+          printf '%s\n' '${{ vars.DEPLOY_HOST_KEY }}' > known_hosts
+
+      - name: Deploy on the homelab
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          printf '%s\n' "$SSH_KEY" > key
+          chmod 600 key
+          ssh -i key \
+            -o UserKnownHostsFile=known_hosts \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=30 \
+            estvmachine@${{ vars.DEPLOY_HOST }} bash -s <<'SCRIPT'
+          set -euo pipefail
+          # Non-interactive SSH gets a minimal PATH: pin everything the
+          # deploy needs (pnpm, node, docker, git).
+          export PATH="$HOME/Library/pnpm:$HOME/.nvm/versions/node/v24.15.0/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+          cd "$HOME/Projects/personal/estebarr"
+
+          git fetch origin main
+
+          # Drift protection: never clobber uncommitted work on the box —
+          # commit or stash there first, then re-run this workflow.
+          if ! git diff --quiet || ! git diff --cached --quiet; then
+            echo "HOMELAB CHECKOUT IS DIRTY — uncommitted local changes; refusing to deploy:" >&2
+            git status --short >&2
+            exit 1
+          fi
+
+          git checkout main
+          git reset --hard origin/main
+          pnpm install --frozen-lockfile
+
+          # The real deploy: the box's own .env, .alchemy state, and
+          # health gates. PULL_IMAGES stays false — deliberate updates
+          # only, same policy as the terminal.
+          pnpm alchemy deploy --yes
+
+          # The contract suite, against the real running stack.
+          pnpm test
+          SCRIPT
+
+      - name: Clean up
+        if: always()
+        run: rm -f key known_hosts
